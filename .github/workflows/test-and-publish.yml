@@ -198,24 +198,22 @@ jobs:
         shell: pwsh
         if: "${{ matrix.runner.arch == 'x86' }}"
         run: |
-          & "${{ steps.dotnet-path.outputs.exe-path }}" test AsmResolver.slnx `
+          & "${{ steps.dotnet-path.outputs.exe-path }}" test --solution AsmResolver.slnx `
             --arch x86 `
             --configuration Release `
             --property:VersionSuffix=${{needs.get-version.outputs.version_suffix}} `
             --property:CheckEolTargetFramework=false `
-            --logger "trx" `
-            --logger "console;verbosity=minimal"
+            --report-trx
 
       - name: Run Tests (x64)
         shell: pwsh
         if: "${{ matrix.runner.arch == 'x64' }}"
         run: |
-          & "${{ steps.dotnet-path.outputs.exe-path }}" test AsmResolver.slnx `
+          & "${{ steps.dotnet-path.outputs.exe-path }}" test --solution AsmResolver.slnx `
             --configuration Release `
             --property:VersionSuffix=${{needs.get-version.outputs.version_suffix}} `
             --property:CheckEolTargetFramework=false `
-            --logger "trx" `
-            --logger "console;verbosity=minimal"
+            --report-trx
 
 
       # Collect all trx files and upload them.
@@ -224,7 +222,9 @@ jobs:
         if: always()
         with:
           name: test-results-${{matrix.runner.image}}-${{matrix.runner.arch}}
-          path: '**/*.trx'
+          path: |
+            **/*.trx
+            !**/merged/*.trx
           if-no-files-found: 'warn'
           retention-days: 1
 

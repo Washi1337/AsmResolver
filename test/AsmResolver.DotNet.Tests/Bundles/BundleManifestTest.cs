@@ -61,11 +61,11 @@ namespace AsmResolver.DotNet.Tests.Bundles
             }, manifest.Files.Select(f => f.RelativePath));
         }
 
-        [SkippableFact]
+        [Fact]
         public void WriteBundleManifestV1Windows()
         {
-            Skip.IfNot(RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
-            Skip.IfNot(RuntimeInformation.ProcessArchitecture == Architecture.X64);
+            Assert.SkipUnless(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), "This test requires Windows.");
+            Assert.SkipUnless(RuntimeInformation.ProcessArchitecture == Architecture.X64, "This test requires x64.");
             AssertWriteManifestWindowsPreservesOutput(
                  BundleManifest.FromBytes(Properties.Resources.HelloWorld_SingleFile_V1),
                 "3.1",
@@ -73,11 +73,11 @@ namespace AsmResolver.DotNet.Tests.Bundles
                 "Hello, World!\n");
         }
 
-        [SkippableFact]
+        [Fact]
         public void WriteBundleManifestV2Windows()
         {
-            Skip.IfNot(RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
-            Skip.IfNot(RuntimeInformation.ProcessArchitecture == Architecture.X64);
+            Assert.SkipUnless(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), "This test requires Windows.");
+            Assert.SkipUnless(RuntimeInformation.ProcessArchitecture == Architecture.X64, "This test requires x64.");
             AssertWriteManifestWindowsPreservesOutput(
                 BundleManifest.FromBytes(Properties.Resources.HelloWorld_SingleFile_V2),
                 "5.0",
@@ -85,10 +85,10 @@ namespace AsmResolver.DotNet.Tests.Bundles
                 "Hello, World!\n");
         }
 
-        [SkippableFact]
+        [Fact]
         public void WriteBundleManifestV6Windows()
         {
-            Skip.IfNot(RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
+            Assert.SkipUnless(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), "This test requires Windows.");
             XunitHelpers.SkipIfNotX64();
             AssertWriteManifestWindowsPreservesOutput(
                 BundleManifest.FromBytes(Properties.Resources.HelloWorld_SingleFile_V6),
@@ -137,10 +137,10 @@ namespace AsmResolver.DotNet.Tests.Bundles
             );
         }
 
-        [SkippableFact]
+        [Fact]
         public void MarkFilesAsCompressed()
         {
-            Skip.IfNot(RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
+            Assert.SkipUnless(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), "This test requires Windows.");
             var manifest = BundleManifest.FromBytes(Properties.Resources.HelloWorld_SingleFile_V6);
             manifest.Files.First(f => f.RelativePath == "HelloWorld.dll").Compress();
 
@@ -153,12 +153,12 @@ namespace AsmResolver.DotNet.Tests.Bundles
             AssertBundlesAreEqual(manifest, newManifest);
         }
 
-        [SkippableTheory()]
+        [Theory()]
         [InlineData(SubSystem.WindowsCui)]
         [InlineData(SubSystem.WindowsGui)]
         public void WriteWithSubSystem(SubSystem subSystem)
         {
-            Skip.IfNot(RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
+            Assert.SkipUnless(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), "This test requires Windows.");
 
             var manifest = BundleManifest.FromBytes(Properties.Resources.HelloWorld_SingleFile_V6);
             string appHostTemplatePath = FindAppHostTemplate("6.0");
@@ -172,10 +172,10 @@ namespace AsmResolver.DotNet.Tests.Bundles
             Assert.Equal(subSystem, newFile.OptionalHeader.SubSystem);
         }
 
-        [SkippableFact]
+        [Fact]
         public void WriteWithWin32Resources()
         {
-            Skip.IfNot(RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
+            Assert.SkipUnless(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), "This test requires Windows.");
             XunitHelpers.SkipIfNotX64();
 
             var manifest = BundleManifest.FromBytes(Properties.Resources.HelloWorld_SingleFile_V6_WithResources);
@@ -253,26 +253,26 @@ namespace AsmResolver.DotNet.Tests.Bundles
             Assert.Equal(manifest.BundleID, newManifest.GenerateDeterministicBundleID());
         }
 
-        [SkippableFact]
+        [Fact]
         public void PatchAndRepackageExistingBundleV1()
         {
-            Skip.IfNot(RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
+            Assert.SkipUnless(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), "This test requires Windows.");
             XunitHelpers.SkipIfNotX64();
             AssertPatchAndRepackageChangesOutput(Properties.Resources.HelloWorld_SingleFile_V1);
         }
 
-        [SkippableFact]
+        [Fact]
         public void PatchAndRepackageExistingBundleV2()
         {
-            Skip.IfNot(RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
+            Assert.SkipUnless(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), "This test requires Windows.");
             XunitHelpers.SkipIfNotX64();
             AssertPatchAndRepackageChangesOutput(Properties.Resources.HelloWorld_SingleFile_V2);
         }
 
-        [SkippableFact]
+        [Fact]
         public void PatchAndRepackageExistingBundleV6()
         {
-            Skip.IfNot(RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
+            Assert.SkipUnless(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), "This test requires Windows.");
             XunitHelpers.SkipIfNotX64();
             AssertPatchAndRepackageChangesOutput(Properties.Resources.HelloWorld_SingleFile_V6);
         }

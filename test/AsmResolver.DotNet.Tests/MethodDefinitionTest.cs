@@ -354,12 +354,12 @@ namespace AsmResolver.DotNet.Tests
             Assert.Equal(methodCount, matchedMethods);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public void PersistExportMethodByName(bool is32Bit)
         {
-            Skip.IfNot(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), NonWindowsPlatform);
+            Assert.SkipUnless(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), NonWindowsPlatform);
 
             const int methodCount = 3;
 

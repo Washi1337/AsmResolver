@@ -22,7 +22,7 @@ namespace AsmResolver.PE.Tests.Builder
             _fixture = fixture;
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(MachineType.I386)]
         [InlineData(MachineType.Amd64)]
         [InlineData(MachineType.Arm64)]
@@ -52,7 +52,7 @@ namespace AsmResolver.PE.Tests.Builder
                 .RebuildAndRun(peFile, "HelloWorld", "Hello World!\n");
         }
 
-        [SkippableFact]
+        [Fact]
         public void HelloWorldX86ToX64()
         {
             XunitHelpers.SkipIfNotX64();
@@ -74,7 +74,7 @@ namespace AsmResolver.PE.Tests.Builder
                 .RebuildAndRun(peFile, "HelloWorld", "Hello World!\n");
         }
 
-        [SkippableFact]
+        [Fact]
         public void HelloWorldX64ToX86()
         {
             XunitHelpers.SkipIfNotX86OrX64();

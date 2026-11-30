@@ -122,10 +122,10 @@ namespace AsmResolver.DotNet.Tests
             Assert.Contains("Microsoft.NETCore.App", assemblyDef.ManifestModule.FilePath);
         }
 
-        [SkippableFact]
+        [Fact]
         public void ResolveWithConfiguredRuntimeWindowsCanStillResolveCorLib()
         {
-            Skip.IfNot(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), NonWindowsPlatform);
+            Assert.SkipUnless(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), NonWindowsPlatform);
 
             var assemblyName = typeof(object).Assembly.GetName();
             var assemblyRef = new AssemblyReference(
@@ -157,10 +157,10 @@ namespace AsmResolver.DotNet.Tests
             Assert.NotNull(assemblyDef.ManifestModule!.FilePath);
         }
 
-        [SkippableFact]
+        [Fact]
         public void ResolveWithConfiguredRuntimeWindowsResolvesRightWindowsBase()
         {
-            Skip.IfNot(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), NonWindowsPlatform);
+            Assert.SkipUnless(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), NonWindowsPlatform);
 
             var assemblyRef = new AssemblyReference(
                 "WindowsBase",
@@ -190,12 +190,12 @@ namespace AsmResolver.DotNet.Tests
             Assert.Contains("Microsoft.WindowsDesktop.App", assemblyDef.ManifestModule.FilePath);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public void PreferResolveFromGac32If32BitAssembly(bool legacy)
         {
-            Skip.IfNot(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), NonWindowsPlatform);
+            Assert.SkipUnless(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), NonWindowsPlatform);
 
             var reference = new AssemblyReference(
                 name: "System.Web",
@@ -214,12 +214,12 @@ namespace AsmResolver.DotNet.Tests
             Assert.Contains("GAC_32", definition!.ManifestModule!.FilePath!);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public void PreferResolveFromGac64If64BitAssembly(bool legacy)
         {
-            Skip.IfNot(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), NonWindowsPlatform);
+            Assert.SkipUnless(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), NonWindowsPlatform);
 
             var reference = new AssemblyReference(
                 name: "System.Web",
@@ -238,12 +238,12 @@ namespace AsmResolver.DotNet.Tests
             Assert.Contains("GAC_64", definition!.ManifestModule!.FilePath!);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public void ResolveFromGacMsil(bool legacy)
         {
-            Skip.IfNot(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), NonWindowsPlatform);
+            Assert.SkipUnless(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), NonWindowsPlatform);
 
             var reference = new AssemblyReference(
                 name: "System",

@@ -21,7 +21,7 @@ public class TemplatedPEFileBuilderTest : IClassFixture<TemporaryDirectoryFixtur
         _fixture = fixture;
     }
 
-    [SkippableTheory]
+    [Theory]
     [InlineData(MachineType.I386)]
     [InlineData(MachineType.Amd64)]
     [InlineData(MachineType.Arm64)]
@@ -49,7 +49,7 @@ public class TemplatedPEFileBuilderTest : IClassFixture<TemporaryDirectoryFixtur
         );
     }
 
-    [SkippableTheory]
+    [Theory]
     [InlineData(MachineType.I386)]
     [InlineData(MachineType.Amd64)]
     [InlineData(MachineType.Arm64)]
@@ -80,7 +80,7 @@ public class TemplatedPEFileBuilderTest : IClassFixture<TemporaryDirectoryFixtur
         );
     }
 
-    [SkippableTheory]
+    [Theory]
     [InlineData(MachineType.I386)]
     [InlineData(MachineType.Amd64)]
     public void TrampolineImportsInCppPE(MachineType machineType)
@@ -114,7 +114,7 @@ public class TemplatedPEFileBuilderTest : IClassFixture<TemporaryDirectoryFixtur
         );
     }
 
-    [SkippableTheory]
+    [Theory]
     [InlineData(MachineType.I386)]
     [InlineData(MachineType.Amd64)]
     [InlineData(MachineType.Arm64)]
@@ -156,7 +156,7 @@ public class TemplatedPEFileBuilderTest : IClassFixture<TemporaryDirectoryFixtur
         );
     }
 
-    [SkippableTheory]
+    [Theory]
     [InlineData(MachineType.Amd64)]
     [InlineData(MachineType.Arm64)]
     public void RoundTripMixedModeAssembly(MachineType machineType)
@@ -182,7 +182,7 @@ public class TemplatedPEFileBuilderTest : IClassFixture<TemporaryDirectoryFixtur
         );
     }
 
-    [SkippableFact]
+    [Fact]
     public void TrampolineVTableFixupsInMixedModeAssembly()
     {
         XunitHelpers.SkipIfNotX86OrX64();
@@ -203,7 +203,7 @@ public class TemplatedPEFileBuilderTest : IClassFixture<TemporaryDirectoryFixtur
         );
     }
 
-    [SkippableFact]
+    [Fact]
     public void ScrambleVTableFixupsInMixedModeAssembly()
     {
         XunitHelpers.SkipIfNotX86OrX64();
@@ -233,7 +233,7 @@ public class TemplatedPEFileBuilderTest : IClassFixture<TemporaryDirectoryFixtur
         );
     }
 
-    [SkippableFact]
+    [Fact]
     public void AddMetadataToMixedModeAssembly()
     {
         XunitHelpers.SkipIfNotX86OrX64();
