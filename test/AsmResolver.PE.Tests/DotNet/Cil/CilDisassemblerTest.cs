@@ -254,6 +254,27 @@ namespace AsmResolver.PE.Tests.DotNet.Cil
         }
 
         [Fact]
+        public void NoPrefix()
+        {
+            var rawCode = new DataSegment(new byte[]
+            {
+                0xFE, 0x19, 0x01,             // no. typecheck
+                0x74, 0x02, 0x00, 0x00, 0x01, // castclass 0x01000002
+                0x2A                          // ret
+            });
+            
+            var expected = new[]
+            {
+                new CilInstruction(0, CilOpCodes.No, (sbyte) 0x01), 
+                new CilInstruction(3, CilOpCodes.Castclass, new MetadataToken(0x01000002)), 
+                new CilInstruction(8, CilOpCodes.Ret), 
+            };
+            
+            var disassembler = new CilDisassembler(rawCode.CreateReader());
+            Assert.Equal(expected, disassembler.ReadInstructions());
+        }
+
+        [Fact]
         public void ShortInlineArgument()
         {
             var rawCode = new DataSegment(new byte[]
