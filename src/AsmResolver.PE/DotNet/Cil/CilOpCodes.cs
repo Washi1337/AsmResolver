@@ -3355,6 +3355,22 @@ namespace AsmResolver.PE.DotNet.Cil
             | ((byte) Next << FlowControlOffset));
 
         /// <summary>
+        /// Indicates that the specified fault check(s) normally performed as part of the execution of the subsequent
+        /// instruction can or shall be skipped.
+        /// </summary>
+        /// <remarks>
+        /// See also: <seealso href="https://www.ecma-international.org/wp-content/uploads/ECMA-335_6th_edition_june_2012.pdf"/>
+        /// </remarks>
+        public static readonly CilOpCode No = new CilOpCode(
+            (((ushort) CilCode.No & 0xFF) << ValueOffset)
+            | (((ushort) CilCode.No >> 15) << TwoBytesOffset)
+            | ((ushort) Push0 << StackBehaviourPushOffset)
+            | ((ushort) Pop0 << StackBehaviourPopOffset)
+            | ((byte) Prefix << OpCodeTypeOffset)
+            | ((byte) ShortInlineI << OperandTypeOffset)
+            | ((byte) Meta << FlowControlOffset));
+
+        /// <summary>
         /// Rethrow the current exception.
         /// </summary>
         /// <remarks>

@@ -284,7 +284,7 @@ namespace AsmResolver.PE.DotNet.Cil
             "constrained.",
             "cpblk",
             "initblk",
-            "unused",
+            "no.",
             "rethrow",
             "unused",
             "sizeof",

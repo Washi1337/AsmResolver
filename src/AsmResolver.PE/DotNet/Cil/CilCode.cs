@@ -1785,6 +1785,15 @@ namespace AsmResolver.PE.DotNet.Cil
         Initblk,
 
         /// <summary>
+        /// Indicates that the specified fault check(s) normally performed as part of the execution of the subsequent
+        /// instruction can or shall be skipped.
+        /// </summary>
+        /// <remarks>
+        /// See also: <seealso href="https://www.ecma-international.org/wp-content/uploads/ECMA-335_6th_edition_june_2012.pdf"/>
+        /// </remarks>
+        No = 0xFE19,
+
+        /// <summary>
         /// Rethrow the current exception.
         /// </summary>
         /// <remarks>
