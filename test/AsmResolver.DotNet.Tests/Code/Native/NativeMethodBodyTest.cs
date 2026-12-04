@@ -252,7 +252,7 @@ namespace AsmResolver.DotNet.Tests.Code.Native
             Assert.Equal(body.Code, newBuffer);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(
             true,
             new byte[] {0xB8, 0x00, 0x00, 0x00, 0x00}, // mov eax, message
@@ -265,7 +265,7 @@ namespace AsmResolver.DotNet.Tests.Code.Native
             11u)]
         public void NativeBodyWithLocalSymbols(bool is32Bit, byte[] movInstruction, uint fixupOffset, AddressFixupType fixupType, uint symbolOffset)
         {
-            Skip.IfNot(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), NonWindowsPlatform);
+            Assert.SkipUnless(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), NonWindowsPlatform);
 
             // Create native body.
             var code = new List<byte>(movInstruction);
@@ -292,7 +292,7 @@ namespace AsmResolver.DotNet.Tests.Code.Native
                 .RebuildAndRun(body.Owner!.DeclaringModule!, "StringPointer.exe", "Hello, world!\n");
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(
             true,
             new byte[] {0xB8, 0x00, 0x00, 0x00, 0x00}, // mov eax, message
@@ -303,7 +303,7 @@ namespace AsmResolver.DotNet.Tests.Code.Native
             2u, AddressFixupType.Absolute64BitAddress)]
         public void NativeBodyWithGlobalSymbol(bool is32Bit, byte[] movInstruction, uint fixupOffset, AddressFixupType fixupType)
         {
-            Skip.IfNot(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), NonWindowsPlatform);
+            Assert.SkipUnless(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), NonWindowsPlatform);
 
             // Create native body.
             var code = new List<byte>(movInstruction)

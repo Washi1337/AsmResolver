@@ -206,12 +206,12 @@ public class SilverlightAssemblyResolverTest : IClassFixture<TemporaryDirectoryF
         Assert.Equal(directories.RuntimeDirectory, Path.GetDirectoryName(assembly!.ManifestModule!.FilePath));
     }
 
-    [SkippableTheory]
+    [Theory]
     [InlineData(4, 0)]
     [InlineData(5, 0)]
     public void ResolveCoreSilverlightLibrariesFromInstalledSdk(int major, int minor)
     {
-        Skip.IfNot(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), NonWindowsPlatform);
+        Assert.SkipUnless(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), NonWindowsPlatform);
 
         var version = new Version(major, minor);
         bool hasInstallation = MicrosoftSilverlightPathProvider.Instance.TryGetCompatibleReferenceRuntime(
@@ -220,7 +220,7 @@ public class SilverlightAssemblyResolverTest : IClassFixture<TemporaryDirectoryF
             out var installation
         ) && File.Exists(Path.Combine(installation.InstallDirectory, "mscorlib.dll"));
 
-        Skip.IfNot(hasInstallation, $"Silverlight {version} reference assemblies are not installed.");
+        Assert.SkipUnless(hasInstallation, $"Silverlight {version} reference assemblies are not installed.");
 
         var resolver = new SilverlightAssemblyResolver(installation!);
         var corLib = ResolveAssembly(resolver, "mscorlib");

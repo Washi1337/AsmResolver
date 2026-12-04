@@ -75,7 +75,7 @@ namespace AsmResolver.PE.Tests.Builder
                 (uint) (index + 2));
         }
 
-        [SkippableFact]
+        [Fact]
         public void NativeBodyWithNoCalls()
         {
             XunitHelpers.SkipIfNotX64();
@@ -99,7 +99,7 @@ namespace AsmResolver.PE.Tests.Builder
                 .RebuildAndRun(peFile, "TheAnswer", "The answer to life, universe and everything is 1337\r\n");
         }
 
-        [SkippableFact]
+        [Fact]
         public void NativeBodyWithCall()
         {
             XunitHelpers.SkipIfNotX64();
@@ -146,7 +146,7 @@ namespace AsmResolver.PE.Tests.Builder
                 .RebuildAndRun(peFile, "TheAnswer", expectedOutput);
         }
 
-        [SkippableFact]
+        [Fact]
         public void NativeBodyWithCallX86()
         {
             XunitHelpers.SkipIfNotX86OrX64();

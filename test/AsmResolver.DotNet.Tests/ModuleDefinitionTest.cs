@@ -28,20 +28,20 @@ namespace AsmResolver.DotNet.Tests
             return ModuleDefinition.FromBytes(stream.ToArray(), TestReaderParameters);
         }
 
-        [SkippableFact]
+        [Fact]
         public void LoadFromModule()
         {
-            Skip.IfNot(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), NonWindowsPlatform);
+            Assert.SkipUnless(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), NonWindowsPlatform);
 
             var reflectionModule = typeof(ModuleDefinition).Assembly.ManifestModule;
             var module = ModuleDefinition.FromModule(reflectionModule, TestReaderParameters);
             Assert.Equal(reflectionModule.Name, module.Name);
         }
 
-        [SkippableFact]
+        [Fact]
         public void LoadFromDynamicModule()
         {
-            Skip.IfNot(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), NonWindowsPlatform);
+            Assert.SkipUnless(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), NonWindowsPlatform);
 
             var reflectionModule = Assembly.Load(Properties.Resources.ActualLibrary).ManifestModule;
             var module = ModuleDefinition.FromModule(reflectionModule, TestReaderParameters);

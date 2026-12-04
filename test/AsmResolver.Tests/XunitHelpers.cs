@@ -18,7 +18,7 @@ public static class XunitHelpers
     {
         bool compatible = IsRunningOnCompatible(machine);
 
-        Skip.IfNot(compatible, $"Test requires a {machine}-compatible architecture to run.");
+        Assert.SkipUnless(compatible, $"Test requires a {machine}-compatible architecture to run.");
     }
 
     public static void SkipIfNotX86OrX64() => SkipIfNotMachine(MachineType.I386);

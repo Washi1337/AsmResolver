@@ -194,10 +194,12 @@ namespace AsmResolver.DotNet.Dynamic.Tests
             Assert.Equal("WriteLine", reference.Name);
         }
 
-        [SkippableFact]
+        [Fact]
         public void ReadDynamicMethodInitializedByDynamicILInfoWithLocals()
         {
-            Skip.IfNot(DynamicTypeSignatureResolver.IsSupported, "Current platform does not support dynamic type resolution.");
+            Assert.SkipUnless(
+                DynamicTypeSignatureResolver.IsSupported,
+                "Current platform does not support dynamic type resolution.");
 
             // Create new dynamic method.
             var method = new DynamicMethod("Test", typeof(void), Type.EmptyTypes);
