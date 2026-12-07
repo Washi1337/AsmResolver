@@ -9,9 +9,9 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="xunit.v3" Version="4.0.3" />
+        <PackageReference Include="xunit.v3" Version="4.0.4" />
         <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
-        <PackageReference Include="xunit.analyzers" Version="2.3.0" />
+        <PackageReference Include="xunit.analyzers" Version="2.4.0" />
     </ItemGroup>
 
     <ItemGroup>
