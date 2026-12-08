@@ -115,5 +115,31 @@ namespace AsmResolver.PE.Tests.DotNet.Metadata
                 (13, "DEF")
             ], stream.EnumerateStrings());
         }
+
+        [Fact]
+        public void PreserveUnfinishedSurrogatePairs()
+        {
+            var stream = new SerializedUserStringsStream([
+                0x00,
+                0x03, 0x00, 0xD8, 0x01,
+            ]);
+
+            Assert.Equal("\uD800", stream.GetStringByIndex(1));
+        }
+
+        [Fact]
+        public void PreserveUnfinishedSurrogatePairsLong()
+        {
+            var stream = new SerializedUserStringsStream(new byte[][]
+            {
+                [0x00],
+                [0x83, 0xE9], // 1001 bytes
+                [.. Enumerable.Repeat(new byte[] { 0x00, 0xD8 }, 1000 / 2).SelectMany(x => x)], // data
+                [0x01] // terminator
+            }.SelectMany(x => x).ToArray());
+
+            Assert.Equal(new string('\uD800', 500), stream.GetStringByIndex(1));
+        }
+
     }
 }

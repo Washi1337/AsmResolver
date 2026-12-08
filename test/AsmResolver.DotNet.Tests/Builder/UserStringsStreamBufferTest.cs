@@ -192,5 +192,17 @@ namespace AsmResolver.DotNet.Tests.Builder
             var image = module.ToPEImage(new ManagedPEImageBuilder(MetadataBuilderFlags.PreserveUserStringIndices));
             Assert.False(image.DotNetDirectory!.Metadata!.TryGetStream<UserStringsStream>(out _));
         }
+
+        [Fact]
+        public void PreserveUnfinishedSurrogatePairs()
+        {
+            string value = "My String \ud800";
+
+            var buffer = new UserStringsStreamBuffer();
+            uint index = buffer.GetStringIndex(value);
+            var usStream = buffer.CreateStream();
+
+            Assert.Equal(value, usStream.GetStringByIndex(index));
+        }
     }
 }
