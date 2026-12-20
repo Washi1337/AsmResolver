@@ -185,7 +185,7 @@ jobs:
             'wine*'
 
           echo "Wine Mono Installations"
-          wine uninstaller --list | grep -i "Wine Mono"
+          wine uninstaller --list 2>&1 | grep -i "Wine Mono" || true
 
       # We need mono on linux as many tests build and run netfx PE files.
       - name: Setup Mono
