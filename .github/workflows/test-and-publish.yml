@@ -177,24 +177,36 @@ jobs:
         if: ${{runner.os == 'Linux'}}
         shell: bash
         run: |
-            echo "Wine Mono directory:"
-            ls -lahR /usr/share/wine/mono/
+          wine --version
 
-            echo "Wine installation:"
-            wine --version
+          echo "Wine Mono installers:"
+          ls -lah /usr/share/wine/mono/
 
-            echo "Wine Mono package:"
-            dpkg -L wine-stable | grep -i mono || true
+          echo "Wine packages:"
+          dpkg-query -W \
+            -f='${binary:Package} ${Architecture} ${Version}\n' \
+            'wine*'
 
       # We need mono on linux as many tests build and run netfx PE files.
       - name: Setup Mono
         if: ${{runner.os == 'Linux'}}
         shell: bash
-        run: sudo apt-get install --yes mono-devel libicu78
+        run: sudo apt-get install --yes mono-devel
 
       - name: Get Installed Mono Information
         if: ${{runner.os == 'Linux'}}
         run: mono --version
+
+      # Validate ICU installation for linux
+      - name: Diagnose ICU installation
+        if: ${{runner.os == 'Linux'}}
+        shell: bash
+        run: |
+          echo "Installed ICU packages:"
+          dpkg-query -W 'libicu*'
+
+          echo "ICU libraries visible to the dynamic linker:"
+          ldconfig -p | grep -E 'libicu(uc|i18n|data)' || true
 
 
       - name: Download Build Artifacts

@@ -38,14 +38,16 @@ runs:
       run: |
         set -euo pipefail
 
-        # Create wine mono directory.
-        sudo install -d -m 0755 /usr/share/wine/mono
-
-        # Download wine mono
+        # Download the Wine Mono installer.
         curl -fsSL \
-          "https://github.com/wine-mono/wine-mono/releases/download/wine-mono-${WINE_MONO_VERSION}/wine-mono-${WINE_MONO_VERSION}-x86.tar.xz" \
-          -o "$RUNNER_TEMP/wine-mono.tar.xz"
+          "https://dl.winehq.org/wine/wine-mono/${WINE_MONO_VERSION}/wine-mono-${WINE_MONO_VERSION}-x86.msi" \
+          -o "$RUNNER_TEMP/wine-mono.msi"
 
-        # Unpack it
-        sudo tar -xf "$RUNNER_TEMP/wine-mono.tar.xz" \
-          -C /usr/share/wine/mono
+        # Install the MSI where Wine looks for Mono installers.
+        sudo install -d -m 0755 /usr/share/wine/mono
+        sudo install -m 0644 "$RUNNER_TEMP/wine-mono.msi" \
+          "/usr/share/wine/mono/wine-mono-${WINE_MONO_VERSION}-x86.msi"
+
+    - name: Initialize Wine
+      shell: bash
+      run: wineboot -u
