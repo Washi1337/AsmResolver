@@ -1,9 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using AsmResolver.IO;
 using AsmResolver.PE.DotNet.Metadata;
+
+#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER
+using System.Buffers.Binary;
+#endif
 
 namespace AsmResolver.DotNet.Builder.Metadata
 {
@@ -63,7 +68,7 @@ namespace AsmResolver.DotNet.Builder.Metadata
         /// <param name="data">The data to append.</param>
         /// <returns>The index to the start of the data.</returns>
         /// <remarks>
-        /// This method does not index the string. Calling <see cref="AppendRawData"/> or <see cref="GetStringIndex" />
+        /// This method does not index the string. Calling <see cref="AppendRawData(byte[])"/> or <see cref="GetStringIndex" />
         /// on the same data will append the data a second time.
         /// </remarks>
         public uint AppendRawData(byte[] data)
@@ -72,6 +77,24 @@ namespace AsmResolver.DotNet.Builder.Metadata
             _writer.WriteBytes(data, 0, data.Length);
             return offset;
         }
+
+#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER
+        /// <summary>
+        /// Appends raw data to the stream.
+        /// </summary>
+        /// <param name="data">The data to append.</param>
+        /// <returns>The index to the start of the data.</returns>
+        /// <remarks>
+        /// This method does not index the string. Calling <see cref="AppendRawData(ReadOnlySpan{byte})"/> or <see cref="GetStringIndex" />
+        /// on the same data will append the data a second time.
+        /// </remarks>
+        public uint AppendRawData(ReadOnlySpan<byte> data)
+        {
+            uint offset = (uint) _rawStream.Length;
+            _writer.WriteBytes(data);
+            return offset;
+        }
+#endif
 
         private uint AppendString(string? value)
         {
@@ -83,16 +106,67 @@ namespace AsmResolver.DotNet.Builder.Metadata
                 return offset;
             }
 
-            int byteCount = Encoding.Unicode.GetByteCount(value) + 1;
+            // Measure total size + 1 byte terminator.
+            int byteCount = value.Length * sizeof(char) + 1;
+
+            // Write length.
             _writer.WriteCompressedUInt32((uint) byteCount);
 
+            // Encode data.
+#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER
+            Span<byte> rawData = byteCount <= 256 ? stackalloc byte[byteCount] : new byte[byteCount];
+#else
             byte[] rawData = new byte[byteCount];
-            Encoding.Unicode.GetBytes(value, 0, value.Length, rawData, 0);
+#endif
+
+            Encode(rawData, value);
             rawData[byteCount - 1] = GetTerminatorByte(value);
 
+            // Append raw data.
             AppendRawData(rawData);
             return offset;
         }
+
+#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER
+        private static void Encode(Span<byte> output, ReadOnlySpan<char> value)
+        {
+            if (BitConverter.IsLittleEndian)
+                MemoryMarshal.Cast<char, byte>(value).CopyTo(output);
+            else
+                EncodeSlow(output, value);
+
+            static void EncodeSlow(Span<byte> output, ReadOnlySpan<char> data)
+            {
+                for (int i = 0; i < data.Length; i++)
+                    BinaryPrimitives.WriteUInt16LittleEndian(output[(i * 2)..], data[i]);
+            }
+        }
+#else
+        private static unsafe void Encode(byte[] output, string value)
+        {
+            if (BitConverter.IsLittleEndian)
+            {
+                fixed (char* chars = value)
+                {
+                    Marshal.Copy((nint) chars, output, 0, output.Length - 1);
+                }
+            }
+            else
+            {
+                EncodeSlow(output, value);
+            }
+
+            static void EncodeSlow(byte[] output, string data)
+            {
+                for (int i = 0; i < data.Length; i++)
+                {
+                    char c = data[i];
+                    output[i * 2] = (byte) c;
+                    output[i * 2 + 1] = (byte) (c >> 8);
+                }
+            }
+        }
+#endif
 
         /// <summary>
         /// Gets the index to the provided user-string. If the string is not present in the buffer, it will be appended to
