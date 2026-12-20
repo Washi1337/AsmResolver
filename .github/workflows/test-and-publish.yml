@@ -131,7 +131,7 @@ jobs:
           # as if dotnet x86 is not installed/loaded properly). This should be addressed in the future, as dynamic
           # features that load metadata from live processes (as happens in e.g., AsmResolver.DotNet.Dynamic) should be
           # properly covered by CI across architectures as well.
-          # { image: 'windows-2022', arch: 'x86' },
+          { image: 'windows-2025', arch: 'x86' },
         ]
     runs-on: ${{ matrix.runner.image }}
 
@@ -168,7 +168,6 @@ jobs:
         shell: pwsh
         run: '& "${{ steps.dotnet-path.outputs.exe-path }}" --info'
 
-
       # We need wine on linux as many tests build and run (semi-)native PE files.
       - name: Setup Wine
         if: ${{runner.os == 'Linux'}}
@@ -176,13 +175,13 @@ jobs:
 
       - name: Get Installed Wine Information
         if: ${{runner.os == 'Linux'}}
+        shell: bash
         run: |
           wine --version
+
           dpkg-query -W \
-            winehq-staging \
-            wine-staging \
-            wine-staging-amd64 \
-            wine-staging-i386
+            -f='${binary:Package} ${Architecture} ${Version}\n' \
+            'wine*'
 
       # We need mono on linux as many tests build and run netfx PE files.
       - name: Setup Mono
