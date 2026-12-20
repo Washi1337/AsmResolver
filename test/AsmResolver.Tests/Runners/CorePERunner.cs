@@ -45,7 +45,11 @@ namespace AsmResolver.Tests.Runners
                 FileName = "dotnet",
                 RedirectStandardError = true,
                 RedirectStandardOutput = true,
-                UseShellExecute = false
+                UseShellExecute = false,
+                Environment =
+                {
+                    ["DOTNET_SYSTEM_GLOBALIZATION_INVARIANT"] = "1"
+                }
             };
 
             result.ArgumentList.Add(filePath);
