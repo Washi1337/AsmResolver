@@ -31,23 +31,23 @@ runs:
         WINE_VERSION: "11.0.0.0~resolute-1"
       run: sudo apt-get install --install-recommends --yes winehq-stable="$WINE_VERSION"
 
+    - name: Initialize Wine
+      shell: bash
+      run: |
+        set -euo pipefail
+        wineboot -u
+
     - name: Install Wine Mono
       shell: bash
       env:
-        WINE_MONO_VERSION: "10.4.0"
+        WINE_MONO_VERSION: "10.4.1"
       run: |
         set -euo pipefail
 
-        # Download the Wine Mono installer.
+        # Download Wine Mono MSI.
         curl -fsSL \
           "https://dl.winehq.org/wine/wine-mono/${WINE_MONO_VERSION}/wine-mono-${WINE_MONO_VERSION}-x86.msi" \
           -o "$RUNNER_TEMP/wine-mono.msi"
 
-        # Install the MSI where Wine looks for Mono installers.
-        sudo install -d -m 0755 /usr/share/wine/mono
-        sudo install -m 0644 "$RUNNER_TEMP/wine-mono.msi" \
-          "/usr/share/wine/mono/wine-mono-${WINE_MONO_VERSION}-x86.msi"
-
-    - name: Initialize Wine
-      shell: bash
-      run: wineboot -u
+        # Install Wine Mono silently into the default Wine prefix.
+        wine msiexec /i "$RUNNER_TEMP/wine-mono.msi" /qn

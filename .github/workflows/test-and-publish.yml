@@ -179,13 +179,13 @@ jobs:
         run: |
           wine --version
 
-          echo "Wine Mono installers:"
-          ls -lah /usr/share/wine/mono/
-
           echo "Wine packages:"
           dpkg-query -W \
             -f='${binary:Package} ${Architecture} ${Version}\n' \
             'wine*'
+
+          echo "Wine Mono Installations"
+          wine uninstaller --list | grep -i "Wine Mono"
 
       # We need mono on linux as many tests build and run netfx PE files.
       - name: Setup Mono
