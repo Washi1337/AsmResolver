@@ -177,17 +177,20 @@ jobs:
         if: ${{runner.os == 'Linux'}}
         shell: bash
         run: |
-          wine --version
+            echo "Wine Mono directory:"
+            ls -lahR /usr/share/wine/mono/
 
-          dpkg-query -W \
-            -f='${binary:Package} ${Architecture} ${Version}\n' \
-            'wine*'
+            echo "Wine installation:"
+            wine --version
+
+            echo "Wine Mono package:"
+            dpkg -L wine-stable | grep -i mono || true
 
       # We need mono on linux as many tests build and run netfx PE files.
       - name: Setup Mono
         if: ${{runner.os == 'Linux'}}
         shell: bash
-        run: sudo apt-get install --yes mono-devel
+        run: sudo apt-get install --yes mono-devel libicu78
 
       - name: Get Installed Mono Information
         if: ${{runner.os == 'Linux'}}

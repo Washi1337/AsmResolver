@@ -34,7 +34,7 @@ runs:
     - name: Install Wine Mono
       shell: bash
       env:
-        WINE_MONO_VERSION: "11.3.0"
+        WINE_MONO_VERSION: "10.4.0"
       run: |
         set -euo pipefail
 
