@@ -2,34 +2,50 @@ name: Install Wine on Ubuntu
 description: Install Wine on Ubuntu
 
 runs:
-  using: "composite"
+  using: composite
   steps:
-    - run: sudo dpkg --add-architecture i386
+    - name: Configure WineHQ repository
       shell: bash
+      run: |
+        set -euo pipefail
 
-    - run: |
-        sudo mkdir -pm755 /etc/apt/keyrings;
-        sudo wget -O /etc/apt/keyrings/winehq-archive.key https://dl.winehq.org/wine-builds/winehq.key;
-        sudo wget -NP /etc/apt/sources.list.d/ https://dl.winehq.org/wine-builds/ubuntu/dists/jammy/winehq-jammy.sources
-      shell: bash
+        # Create keyrings directory
+        sudo install -d -m 0755 /etc/apt/keyrings
 
-    - run: sudo apt-get update
-      shell: bash
+        # Download and install WineHQ's signing key
+        curl -fsSL https://dl.winehq.org/wine-builds/winehq.key \
+          | sudo gpg --dearmor --yes -o /etc/apt/keyrings/winehq-archive.key
 
-    - run: |
-        sudo apt install --install-recommends \
-        winehq-staging=${{env.WINE_VERSION}} \
-        wine-staging=${{env.WINE_VERSION}} \
-        wine-staging-i386=${{env.WINE_VERSION}} \
-        wine-staging-amd64=${{env.WINE_VERSION}}
+        # Download WineHQ Ubuntu 26 sources.
+        sudo curl -fsSL \
+          -o /etc/apt/sources.list.d/winehq-resolute.sources \
+          https://dl.winehq.org/wine-builds/ubuntu/dists/resolute/winehq-resolute.sources
+
+    - name: Update package lists
       shell: bash
-      env:  
-        WINE_VERSION: 9.17~jammy-1
-   
-    - run: |
-        mkdir -p /usr/share/wine/mono
-        curl -L -o mono.tar.xz ${{env.WINE_MONO}}
-        tar -xf mono.tar.xz -C /usr/share/wine/mono
+      run: sudo apt-get update
+
+    - name: Install Wine
       shell: bash
-      env: 
-        WINE_MONO: https://github.com/madewokherd/wine-mono/releases/download/wine-mono-9.3.0/wine-mono-9.3.0-x86.tar.xz
+      env:
+        WINE_VERSION: "11.0.0.0~resolute-1"
+      run: sudo apt-get install --install-recommends --yes winehq-stable="$WINE_VERSION"
+
+    - name: Install Wine Mono
+      shell: bash
+      env:
+        WINE_MONO_VERSION: "11.3.0"
+      run: |
+        set -euo pipefail
+
+        # Create wine mono directory.
+        sudo install -d -m 0755 /usr/share/wine/mono
+
+        # Download wine mono
+        curl -fsSL \
+          "https://github.com/wine-mono/wine-mono/releases/download/wine-mono-${WINE_MONO_VERSION}/wine-mono-${WINE_MONO_VERSION}-x86.tar.xz" \
+          -o "$RUNNER_TEMP/wine-mono.tar.xz"
+
+        # Unpack it
+        sudo tar -xf "$RUNNER_TEMP/wine-mono.tar.xz" \
+          -C /usr/share/wine/mono

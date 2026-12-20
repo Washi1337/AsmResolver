@@ -27,7 +27,7 @@ env:
 jobs:
   upload-event-file:
     name: Upload Event File
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - name: Upload event file
         uses: actions/upload-artifact@v7
@@ -39,7 +39,7 @@ jobs:
   # Construct a version suffix including the branch name, build number and commit hash (e.g., "development.58+abcdef12").
   get-version:
     name: Calculating Version Suffix
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     outputs:
       version_suffix: ${{ steps.set-vars.outputs.version_suffix }}
 
@@ -50,8 +50,9 @@ jobs:
         name: Get git branch information
         shell: bash
         run: |
-          echo "##[set-output name=git_branch;]$(echo $GITHUB_REF)"
-          echo "::set-output name=git_hash::$(git rev-parse --short HEAD)"
+          echo "git_branch=$GITHUB_REF" >> "$GITHUB_OUTPUT"
+          echo "git_hash=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
 
       - id: set-vars
         uses: actions/github-script@v9
@@ -82,7 +83,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
       # Master branch is just a normal build.
       - name: Build on master branch
@@ -123,7 +124,7 @@ jobs:
       matrix:
         runner: [
           { image: 'windows-2025', arch: 'x64' },
-          { image: 'ubuntu-24.04', arch: 'x64' },
+          { image: 'ubuntu-26.04', arch: 'x64' },
 
           # TODO: We disable x86 tests for now due to it being too unstable.
           # In particular, x86 tests often fail on spawning the xunit's test host process (cannot load hostpolicy.dll,
@@ -159,6 +160,7 @@ jobs:
             8.0.x
             9.0.x
             10.0.x
+            11.0.x
         env:
           DOTNET_INSTALL_DIR: ${{steps.dotnet-path.outputs.install-path}}
 
@@ -174,7 +176,13 @@ jobs:
 
       - name: Get Installed Wine Information
         if: ${{runner.os == 'Linux'}}
-        run: wine --version
+        run: |
+          wine --version
+          dpkg-query -W \
+            winehq-staging \
+            wine-staging \
+            wine-staging-amd64 \
+            wine-staging-i386
 
       # We need mono on linux as many tests build and run netfx PE files.
       - name: Setup Mono
@@ -232,7 +240,7 @@ jobs:
   # Job to publish to nuget feeds.
   publish:
     name: Publish NuGet Packages
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     needs: [test]
     if: ${{github.ref == 'refs/heads/development' || github.ref == 'refs/heads/master'}}
     permissions:
@@ -244,7 +252,7 @@ jobs:
     - name: Setup .NET
       uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: 10.0.x
+        dotnet-version: 11.0.x
 
     - name: Download Build Artifacts
       uses: actions/download-artifact@v8

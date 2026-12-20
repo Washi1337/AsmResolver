@@ -10,7 +10,7 @@ permissions: {}
 jobs:
   publish-test-results:
     if: github.event.workflow_run.conclusion != 'skipped' && github.event.workflow_run.conclusion != 'cancelled'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     name: Publish Test Results
 
     permissions:
