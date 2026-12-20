@@ -186,7 +186,8 @@ jobs:
       # We need mono on linux as many tests build and run netfx PE files.
       - name: Setup Mono
         if: ${{runner.os == 'Linux'}}
-        uses: codebeltnet/install-mono@v1
+        shell: bash
+        run: sudo apt-get install --yes mono-devel
 
       - name: Get Installed Mono Information
         if: ${{runner.os == 'Linux'}}
@@ -201,20 +202,8 @@ jobs:
 
 
       # Run all csproj tests, outputting test results as TRX files.
-      - name: Run Tests (x86)
+      - name: Run Tests
         shell: pwsh
-        if: "${{ matrix.runner.arch == 'x86' }}"
-        run: |
-          & "${{ steps.dotnet-path.outputs.exe-path }}" test --solution AsmResolver.slnx `
-            --arch x86 `
-            --configuration Release `
-            --property:VersionSuffix=${{needs.get-version.outputs.version_suffix}} `
-            --property:CheckEolTargetFramework=false `
-            --report-trx
-
-      - name: Run Tests (x64)
-        shell: pwsh
-        if: "${{ matrix.runner.arch == 'x64' }}"
         run: |
           & "${{ steps.dotnet-path.outputs.exe-path }}" test --solution AsmResolver.slnx `
             --configuration Release `
