@@ -27,7 +27,7 @@ env:
 jobs:
   upload-event-file:
     name: Upload Event File
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - name: Upload event file
         uses: actions/upload-artifact@v7
@@ -39,7 +39,7 @@ jobs:
   # Construct a version suffix including the branch name, build number and commit hash (e.g., "development.58+abcdef12").
   get-version:
     name: Calculating Version Suffix
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     outputs:
       version_suffix: ${{ steps.set-vars.outputs.version_suffix }}
 
@@ -50,8 +50,9 @@ jobs:
         name: Get git branch information
         shell: bash
         run: |
-          echo "##[set-output name=git_branch;]$(echo $GITHUB_REF)"
-          echo "::set-output name=git_hash::$(git rev-parse --short HEAD)"
+          echo "git_branch=$GITHUB_REF" >> "$GITHUB_OUTPUT"
+          echo "git_hash=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
 
       - id: set-vars
         uses: actions/github-script@v9
@@ -82,7 +83,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
       # Master branch is just a normal build.
       - name: Build on master branch
@@ -123,14 +124,8 @@ jobs:
       matrix:
         runner: [
           { image: 'windows-2025', arch: 'x64' },
-          { image: 'ubuntu-24.04', arch: 'x64' },
-
-          # TODO: We disable x86 tests for now due to it being too unstable.
-          # In particular, x86 tests often fail on spawning the xunit's test host process (cannot load hostpolicy.dll,
-          # as if dotnet x86 is not installed/loaded properly). This should be addressed in the future, as dynamic
-          # features that load metadata from live processes (as happens in e.g., AsmResolver.DotNet.Dynamic) should be
-          # properly covered by CI across architectures as well.
-          # { image: 'windows-2022', arch: 'x86' },
+          { image: 'windows-2025', arch: 'x86' },
+          { image: 'ubuntu-26.04', arch: 'x64' },
         ]
     runs-on: ${{ matrix.runner.image }}
 
@@ -159,13 +154,13 @@ jobs:
             8.0.x
             9.0.x
             10.0.x
+            11.0.x
         env:
           DOTNET_INSTALL_DIR: ${{steps.dotnet-path.outputs.install-path}}
 
       - name: Get Installed .NET Information
         shell: pwsh
         run: '& "${{ steps.dotnet-path.outputs.exe-path }}" --info'
-
 
       # We need wine on linux as many tests build and run (semi-)native PE files.
       - name: Setup Wine
@@ -174,12 +169,23 @@ jobs:
 
       - name: Get Installed Wine Information
         if: ${{runner.os == 'Linux'}}
-        run: wine --version
+        shell: bash
+        run: |
+          wine --version
+
+          echo "Wine packages:"
+          dpkg-query -W \
+            -f='${binary:Package} ${Architecture} ${Version}\n' \
+            'wine*'
+
+          echo "Wine Mono Installations"
+          wine uninstaller --list 2>&1 | grep -i "Wine Mono" || true
 
       # We need mono on linux as many tests build and run netfx PE files.
       - name: Setup Mono
         if: ${{runner.os == 'Linux'}}
-        uses: codebeltnet/install-mono@v1
+        shell: bash
+        run: sudo apt-get install --yes mono-devel
 
       - name: Get Installed Mono Information
         if: ${{runner.os == 'Linux'}}
@@ -194,20 +200,8 @@ jobs:
 
 
       # Run all csproj tests, outputting test results as TRX files.
-      - name: Run Tests (x86)
+      - name: Run Tests
         shell: pwsh
-        if: "${{ matrix.runner.arch == 'x86' }}"
-        run: |
-          & "${{ steps.dotnet-path.outputs.exe-path }}" test --solution AsmResolver.slnx `
-            --arch x86 `
-            --configuration Release `
-            --property:VersionSuffix=${{needs.get-version.outputs.version_suffix}} `
-            --property:CheckEolTargetFramework=false `
-            --report-trx
-
-      - name: Run Tests (x64)
-        shell: pwsh
-        if: "${{ matrix.runner.arch == 'x64' }}"
         run: |
           & "${{ steps.dotnet-path.outputs.exe-path }}" test --solution AsmResolver.slnx `
             --configuration Release `
@@ -232,7 +226,7 @@ jobs:
   # Job to publish to nuget feeds.
   publish:
     name: Publish NuGet Packages
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     needs: [test]
     if: ${{github.ref == 'refs/heads/development' || github.ref == 'refs/heads/master'}}
     permissions:
@@ -244,7 +238,7 @@ jobs:
     - name: Setup .NET
       uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: 10.0.x
+        dotnet-version: 11.0.x
 
     - name: Download Build Artifacts
       uses: actions/download-artifact@v8
