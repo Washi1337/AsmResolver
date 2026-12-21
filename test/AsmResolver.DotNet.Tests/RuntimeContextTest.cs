@@ -1,10 +1,12 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using AsmResolver.DotNet.Serialized;
 using AsmResolver.DotNet.TestCases.Methods;
 using AsmResolver.DotNet.TestCases.Types;
 using AsmResolver.IO;
+using AsmResolver.PE.DotNet.StrongName;
 using AsmResolver.Tests.Runners;
 using Xunit;
 
@@ -204,6 +206,69 @@ namespace AsmResolver.DotNet.Tests
             var context = module.RuntimeContext!;
 
             Assert.Same(module.Assembly, context.RuntimeCorLib);
+        }
+
+        [Fact]
+        public void ResolveReferenceWithOtherPublicKeyTokenTwiceShouldResultInSameAssembly()
+        {
+            string directory = WriteStrongNamedDependency();
+            var context = new RuntimeContext(
+                DotNetRuntimeInfo.NetFramework(4, 0),
+                readerParameters: TestReaderParameters,
+                searchDirectories: [directory]
+            );
+            var reference = CreateReferenceWithOtherPublicKeyToken();
+
+            var first = reference.Resolve(context);
+            var second = reference.Resolve(context);
+
+            Assert.Same(first, second);
+            Assert.Single(context.GetLoadedAssemblies(), assembly => assembly.Name == "Dependency");
+        }
+
+        [Fact]
+        public void ResolveReferenceWithOtherPublicKeyTokenShouldResultInLoadedAssembly()
+        {
+            string directory = WriteStrongNamedDependency();
+            var context = new RuntimeContext(
+                DotNetRuntimeInfo.NetFramework(4, 0),
+                readerParameters: TestReaderParameters,
+                searchDirectories: [directory]
+            );
+            var loaded = context.LoadAssembly(Path.Combine(directory, "Dependency.dll"));
+
+            var resolved = CreateReferenceWithOtherPublicKeyToken().Resolve(context);
+
+            Assert.Same(loaded, resolved);
+        }
+
+        private string WriteStrongNamedDependency()
+        {
+            string directory = Path.Combine(_fixture.BasePath, Guid.NewGuid().ToString());
+            Directory.CreateDirectory(directory);
+
+            using var rsa = RSA.Create();
+            var key = new StrongNamePrivateKey(rsa.ExportParameters(true));
+
+            var assembly = new AssemblyDefinition("Dependency", new Version(1, 0, 0, 0))
+            {
+                HasPublicKey = true
+            };
+            assembly.PublicKey = key.CreatePublicKeyBlob(assembly.HashAlgorithm);
+            assembly.Modules.Add(new ModuleDefinition("Dependency.dll", KnownCorLibs.MsCorLib_v4_0_0_0));
+            assembly.Write(Path.Combine(directory, "Dependency.dll"));
+
+            return directory;
+        }
+
+        private static AssemblyReference CreateReferenceWithOtherPublicKeyToken()
+        {
+            return new AssemblyReference(
+                name: "Dependency",
+                version: new Version(1, 0, 0, 0),
+                publicKey: false,
+                publicKeyOrToken: [0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08]
+            );
         }
     }
 }

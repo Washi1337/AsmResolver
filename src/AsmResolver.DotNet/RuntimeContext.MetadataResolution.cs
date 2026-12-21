@@ -30,7 +30,11 @@ namespace AsmResolver.DotNet
 
                 var result = AssemblyResolver.Resolve(assembly, originModule, out definition);
                 if (result == ResolutionStatus.Success)
-                    AddAssembly(definition!);
+                {
+                    // Resolvers probe search directories by file name, so the result can differ from the reference
+                    // (e.g., in its public key token) and be an assembly that is already loaded.
+                    definition = GetOrAddAssembly(definition!);
+                }
 
                 return result;
             }
