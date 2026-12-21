@@ -15,7 +15,7 @@ Below an overview of how AsmResolver represents definitions and their correspond
 > While there also exists both a `ModuleDefinition` and `ModuleReference`, these two are unrelated. `ModuleDefinition` defines a module in a .NET assembly manifest, while `ModuleReference` is used to reference native modules such as `kernel32.dll` or `libc.so`
 
 > [!NOTE]
-> Prior to AsmResolver 6.0, it is required to explicitly import member descriptors (e.g., `TypeDefinition`, `FieldDefinition` and `MethodDefinition`, `MemberReference` etc.) that are not defined or alraedy imported in the same assembly (e.g., using the `ImportWith` method.).
+> Prior to AsmResolver 6.0, it is required to explicitly import member descriptors (e.g., `TypeDefinition`, `FieldDefinition` and `MethodDefinition`, `MemberReference` etc.) that are not defined or already imported in the same assembly (e.g., using the `ImportWith` method.).
 > For AsmResolver 6.0 and newer, importing is done automatically by the builder at build-time.
 > You will only need to explicit importing when custom behavior is required (e.g., when cloning metadata, see [Member Cloning](./cloning.md)).
 

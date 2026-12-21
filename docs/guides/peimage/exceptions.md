@@ -1,6 +1,6 @@
 # Exceptions Directory
 
-Structured Exception Handling (SEH) in native programming languages such
+Structured Exception Handling (SHE) in native programming languages such
 as C++ are for some platforms implemented using exception handler
 tables. These are tables that store ranges of addresses that are
 protected by an exception handler. In the PE file format, these tables

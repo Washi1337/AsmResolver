@@ -20,7 +20,7 @@ Basic leaf type signatures:
 | `GenericInstanceTypeSignature`  | ``System.Collections.Generic.IList`1<System.Int32>``    |
 | `FunctionPointerTypeSignature`  | `method void *(int32, int64)`                           |
 | `GenericParameterSignature`     | `!0`, `!!0`                                             |
-| `SentinelTypeSignature`         | (Used as a delimeter for vararg method signatures)      | 
+| `SentinelTypeSignature`         | (Used as a delimiter for vararg method signatures)      | 
 
 Decorator type signatures:
 

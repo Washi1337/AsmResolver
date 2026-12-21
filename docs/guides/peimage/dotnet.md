@@ -154,7 +154,7 @@ TablesStream tablesStream = metadata.GetStream<TablesStream>();
 ```
 
 Metadata tables are represented by the `IMetadataTable` interface.
-Individal tables can be accessed using the `GetTable` method:
+Individual tables can be accessed using the `GetTable` method:
 
 ```csharp
 IMetadataTable typeDefTable = tablesStream.GetTable(TableIndex.TypeDef);

@@ -236,7 +236,7 @@ MyClass instance = new MyClass(...);
 
 ### Public method, field and property typing
 
-Prefer to use the most general type of the returned object that still conveys the overal structure of the returned object, as much as possible. For instance, prefer using `IList<T>` over `List<T>` for mutable collection properties, or `IEnumerable<T>` over `List<T>` for methods that return a collection.
+Prefer to use the most general type of the returned object that still conveys the overall structure of the returned object, as much as possible. For instance, prefer using `IList<T>` over `List<T>` for mutable collection properties, or `IEnumerable<T>` over `List<T>` for methods that return a collection.
 
 Do:
 ```csharp
@@ -282,7 +282,7 @@ int x = this._myField;
 this.SomeMethod();
 ```
 
-### Ternary experssions
+### Ternary expressions
 
 Prefer to place the arms of a ternary expression on separate lines, unless both arms are short and are easily readable.
 

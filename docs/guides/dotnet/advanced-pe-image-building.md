@@ -313,7 +313,7 @@ imageBuilder.ErrorListener = EmptyErrorListener.Instance;
 ```
 
 > [!WARNING]
-> Using `EmptyErrorListener` will surpress any non-critical builder
+> Using `EmptyErrorListener` will suppress any non-critical builder
 > errors, however these errors are typically indicative of an invalid
 > executable being constructed. Therefore, even if an output file is
 > produced, it may have unexpected side-effects (such as the file not

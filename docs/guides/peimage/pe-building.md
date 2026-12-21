@@ -212,7 +212,7 @@ By default, the `PEFileBuilder` base class automatically populates buffers for t
 - Win32 Resources
 - Base Relocations
 
-These buffers can be found in the `PEFileBuilderContext` that is associcated with the current build of the PE image.
+These buffers can be found in the `PEFileBuilderContext` that is associated with the current build of the PE image.
 
 > [!WARNING]
 > The `PEFileBuilder` base class does not create .NET directory buffers by default.
