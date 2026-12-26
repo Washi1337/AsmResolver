@@ -69,6 +69,8 @@ public static class FastCilReassembler
 
                 case CilOperandType.InlineSwitch:
                     int count = BinaryPrimitives.ReadInt32LittleEndian(codeStream.Slice(index, sizeof(int)));
+                    if (count < 0)
+                        throw new ArgumentOutOfRangeException();
                     index += (count + 1) * sizeof(uint);
                     break;
 
@@ -150,6 +152,8 @@ public static class FastCilReassembler
 
                 case CilOperandType.InlineSwitch:
                     int count = reader.ReadInt32();
+                    if (count < 0)
+                        throw new ArgumentOutOfRangeException();
                     writer.WriteInt32(count);
 
                     int labelsByteCount = count * sizeof(uint);

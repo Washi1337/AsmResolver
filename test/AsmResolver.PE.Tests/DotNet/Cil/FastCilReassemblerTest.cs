@@ -251,6 +251,41 @@ public class FastCilReassemblerTest
     }
 
     [Fact]
+    public void PatchNegativeSwitchOperand()
+    {
+        byte[] code =
+        [
+            CilOpCodes.Nop.Byte1,
+            CilOpCodes.Nop.Byte1,
+            CilOpCodes.Ldc_I4_0.Byte1,
+            CilOpCodes.Switch.Byte1,
+            0xFE, 0xFF, 0xFF, 0xFF, // count=-2
+            CilOpCodes.Ret.Byte1
+        ];
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            FastCilReassembler.PatchCode(code, CreateTokenRewriter(new())));
+    }
+
+    [Fact]
+    public void RewriteNegativeSwitchOperand()
+    {
+        byte[] code =
+        [
+            CilOpCodes.Switch.Byte1,
+            0xFE, 0xFF, 0xFF, 0xFF, // count=-2
+            CilOpCodes.Ret.Byte1
+        ];
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        {
+            var reader = new BinaryStreamReader(code);
+            using var rentedWriter = _writerPool.Rent();
+            FastCilReassembler.RewriteCode(ref reader, rentedWriter.Writer, CreateTokenRewriter(new()));
+        });
+    }
+
+    [Fact]
     public void PatchTokenOperand()
     {
         byte[] code =
