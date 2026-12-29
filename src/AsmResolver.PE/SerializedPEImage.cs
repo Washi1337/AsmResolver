@@ -169,7 +169,7 @@ namespace AsmResolver.PE
 
                 // Bound contents reader to just the contents as indicated by the header.
                 var contentsReader = reader.ForkRelative(
-                    AttributeCertificate.HeaderSize,
+                    reader.RelativeOffset,
                     length - AttributeCertificate.HeaderSize);
 
                 // Read it.
