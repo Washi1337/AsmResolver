@@ -33,6 +33,7 @@ public class SequentialMsfFileBuilder : IMsfFileBuilder
 
         // Construct and add stream directory map.
         var directoryMap = result.CreateStreamDirectoryMap(directory);
+        SkipReservedBlocks(result, ref currentIndex);
         result.SuperBlock.DirectoryMapIndex = (uint) currentIndex;
         AddStream(result, directoryMap, ref currentIndex);
 
@@ -45,18 +46,22 @@ public class SequentialMsfFileBuilder : IMsfFileBuilder
 
         for (int j = 0; j < blockCount; j++, currentIndex++)
         {
-            // Skip over any of the FPM indices.
-            switch (currentIndex % 4096)
-            {
-                case 1:
-                    currentIndex += 2;
-                    break;
-                case 2:
-                    currentIndex++;
-                    break;
-            }
-
+            SkipReservedBlocks(buffer, ref currentIndex);
             buffer.InsertBlock(currentIndex, stream, j);
+        }
+    }
+
+    private static void SkipReservedBlocks(MsfFileBuffer buffer, ref int currentIndex)
+    {
+        // Skip over any of the FPM indices. These occur every BlockSize blocks, at offsets 1 and 2.
+        switch (currentIndex % (int) buffer.SuperBlock.BlockSize)
+        {
+            case 1:
+                currentIndex += 2;
+                break;
+            case 2:
+                currentIndex++;
+                break;
         }
     }
 }

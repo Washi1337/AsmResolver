@@ -54,9 +54,10 @@ public class MsfFileBuffer : SegmentBase
     /// <returns><c>true</c> if the block is available, <c>false</c> otherwise.</returns>
     public bool BlockIsAvailable(int blockIndex)
     {
-        var freeBlockMap = GetOrCreateFreeBlockMap(blockIndex, out int offset);
-        if (offset < 3 && (blockIndex == 0 || offset > 0))
+        if (IsReservedBlock(blockIndex))
             return false;
+
+        var freeBlockMap = GetOrCreateFreeBlockMap(blockIndex, out int offset);
         return freeBlockMap.BitField[offset];
     }
 
@@ -71,9 +72,10 @@ public class MsfFileBuffer : SegmentBase
     /// </exception>
     public void InsertBlock(int blockIndex, MsfStream stream, int chunkIndex)
     {
-        var fpm = GetOrCreateFreeBlockMap(blockIndex, out int offset);
-        if (!fpm.BitField[offset])
+        if (!BlockIsAvailable(blockIndex))
             throw new ArgumentException($"Block {blockIndex} is already in use.");
+
+        var fpm = GetOrCreateFreeBlockMap(blockIndex, out int offset);
 
         uint blockSize = SuperBlock.BlockSize;
         var segment = new DataSourceSegment(
@@ -99,19 +101,68 @@ public class MsfFileBuffer : SegmentBase
         // Insert block and update super block.
         _blocks[blockIndex] = segment;
         SuperBlock.BlockCount = (uint) _blocks.Count;
+
+        // FPM blocks are reserved at fixed intervals even when they are not yet needed to store free-block bits.
+        MarkReservedFreeBlockMapSlots();
     }
 
     private FreeBlockMap GetOrCreateFreeBlockMap(int blockIndex, out int offset)
     {
-        int index = Math.DivRem(blockIndex, (int) SuperBlock.BlockSize, out offset);
+        // Each FPM block stores BlockSize * 8 bits, covering that many MSF blocks.
+        int blocksPerFreeBlockMap = (int) SuperBlock.BlockSize * 8;
+        int index = Math.DivRem(blockIndex, blocksPerFreeBlockMap, out offset);
         while (_freeBlockMaps.Count <= index)
         {
+            int mapIndex = _freeBlockMaps.Count;
             var freeBlockMap = new FreeBlockMap(SuperBlock.BlockSize);
             _freeBlockMaps.Add(freeBlockMap);
-            InsertBlock(index + (int) SuperBlock.FreeBlockMapIndex, freeBlockMap);
+
+            // FPM blocks are stored BlockSize blocks apart: 1, 1 + BlockSize, 1 + 2 * BlockSize, ...
+            int freeBlockMapBlockIndex = mapIndex * (int) SuperBlock.BlockSize + (int) SuperBlock.FreeBlockMapIndex;
+            InsertBlock(freeBlockMapBlockIndex, freeBlockMap);
         }
 
         return _freeBlockMaps[index];
+    }
+
+    private bool IsReservedBlock(int blockIndex)
+    {
+        if (blockIndex == 0)
+            return true;
+
+        int remainder = blockIndex % (int) SuperBlock.BlockSize;
+        int mainFreeBlockMapIndex = (int) SuperBlock.FreeBlockMapIndex;
+        int alternateFreeBlockMapIndex = 3 - mainFreeBlockMapIndex;
+        return remainder == mainFreeBlockMapIndex || remainder == alternateFreeBlockMapIndex;
+    }
+
+    private void MarkReservedFreeBlockMapSlots()
+    {
+        int blockSize = (int) SuperBlock.BlockSize;
+        int blockCount = _blocks.Count;
+        int mainFreeBlockMapIndex = (int) SuperBlock.FreeBlockMapIndex;
+        int alternateFreeBlockMapIndex = 3 - mainFreeBlockMapIndex;
+
+        MarkBlockUsedIfPresent(0, blockCount);
+
+        for (int intervalStart = 0; intervalStart < blockCount; intervalStart += blockSize)
+        {
+            MarkBlockUsedIfPresent(intervalStart + mainFreeBlockMapIndex, blockCount);
+            MarkBlockUsedIfPresent(intervalStart + alternateFreeBlockMapIndex, blockCount);
+        }
+    }
+
+    private void MarkBlockUsedIfPresent(int blockIndex, int blockCount)
+    {
+        if ((uint) blockIndex >= (uint) blockCount)
+            return;
+
+        int blocksPerFreeBlockMap = (int) SuperBlock.BlockSize * 8;
+        int mapIndex = blockIndex / blocksPerFreeBlockMap;
+        if (mapIndex >= _freeBlockMaps.Count)
+            return;
+
+        _freeBlockMaps[mapIndex].BitField[blockIndex % blocksPerFreeBlockMap] = false;
     }
 
     private int[] GetMutableBlockIndicesForStream(MsfStream stream)
