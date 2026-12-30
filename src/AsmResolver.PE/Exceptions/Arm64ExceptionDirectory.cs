@@ -21,7 +21,7 @@ internal class Arm64ExceptionDirectory : ExceptionDirectory<Arm64RuntimeFunction
         var reader = _reader.Fork();
         var result = new List<Arm64RuntimeFunction>();
 
-        while (reader.CanRead(X64RuntimeFunction.EntrySize))
+        while (reader.CanRead(Arm64RuntimeFunction.EntrySize))
             result.Add(Arm64RuntimeFunction.FromReader(_context, ref reader));
 
         return result;

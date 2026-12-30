@@ -17,8 +17,8 @@ public class Arm64ExceptionDirectoryTest
         Assert.Equal(0x1018u, exceptions.Functions[0].End.Rva);
         Assert.Equal(0x1058u, exceptions.Functions[3].Begin.Rva);
         Assert.Equal(0x1080u, exceptions.Functions[3].End.Rva);
-        Assert.Equal(0x1BD8u, exceptions.Functions[^1].Begin.Rva);
-        Assert.Equal(0x1C08u, exceptions.Functions[^1].End.Rva);
+        Assert.Equal(0x1C08u, exceptions.Functions[^1].Begin.Rva);
+        Assert.Equal(0x1C3Cu, exceptions.Functions[^1].End.Rva);
     }
 
     [Fact]
