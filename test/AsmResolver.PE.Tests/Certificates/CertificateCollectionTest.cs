@@ -45,7 +45,7 @@ namespace AsmResolver.PE.Tests.Certificates
 
             var certificates = new CertificateCollection();
             foreach (byte[] data in contents)
-                certificates.Add(new CustomAttributeCertificate(CertificateType.PkcsSignedData, new DataSegment(data)));
+                certificates.Add(new CustomAttributeCertificate(CertificateType.Reserved1, new DataSegment(data)));
 
             var file = PEFile.FromBytes(Properties.Resources.HelloWorld);
             file.EofData = certificates;
