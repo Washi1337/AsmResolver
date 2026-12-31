@@ -35,11 +35,26 @@ namespace AsmResolver.PE.DotNet.Metadata
         }
 
         /// <summary>
+        /// Gets the length (in bytes) of the string by its string index, excluding the null-terminator.
+        /// </summary>
+        /// <param name="index">The offset into the heap to start reading.</param>
+        /// <returns>The length of the string in bytes</returns>
+        public abstract uint GetStringByteCountByIndex(uint index);
+
+        /// <summary>
         /// Gets a string by its string index.
         /// </summary>
         /// <param name="index">The offset into the heap to start reading.</param>
         /// <returns>The string, or <c>null</c> if the index was invalid.</returns>
         public abstract Utf8String? GetStringByIndex(uint index);
+
+        /// <summary>
+        /// Gets a string by its string index.
+        /// </summary>
+        /// <param name="index">The offset into the heap to start reading.</param>
+        /// <param name="knownByteCount">The known number of bytes to read (this can be obtained through calling <see cref="GetStringByteCountByIndex"/>).</param>
+        /// <returns>The string, or <c>null</c> if the index was invalid.</returns>
+        public abstract Utf8String? GetStringByIndex(uint index, uint knownByteCount);
 
         /// <summary>
         /// Searches the stream for the provided string.
