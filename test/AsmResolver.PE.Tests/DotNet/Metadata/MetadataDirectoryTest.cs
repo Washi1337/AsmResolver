@@ -1,6 +1,7 @@
 using System.IO;
 using System.Linq;
 using AsmResolver.IO;
+using AsmResolver.PE.Builder;
 using AsmResolver.PE.DotNet.Metadata;
 using AsmResolver.PE.DotNet.Metadata.Tables;
 using AsmResolver.PE.File;
@@ -288,6 +289,20 @@ namespace AsmResolver.PE.Tests.DotNet.Metadata
             Assert.Equal(IndexSize.Long, tablesStream.StringIndexSize);
             Assert.Equal(IndexSize.Long, tablesStream.GuidIndexSize);
             Assert.Equal(IndexSize.Long, tablesStream.BlobIndexSize);
+        }
+
+        [Fact]
+        public void StreamWithUnexpectedContentShouldDefaultToCustomMetadataStreamsByDefault()
+        {
+            var image = PEImage.FromBytes(Properties.Resources.HelloWorld_LowercaseJTDStream, TestReaderParameters);
+            image.DotNetDirectory!.Metadata!.Streams.Add(new CustomMetadataStream(PdbStream.DefaultName, [1, 2, 3, 4]));
+
+            var temp = new MemoryStream();
+            image.ToPEFile(new ManagedPEFileBuilder()).Write(temp);
+
+            var bag = new DiagnosticBag();
+            var newImage = PEImage.FromBytes(temp.ToArray(), new PEReaderParameters(bag));
+            Assert.IsType<CustomMetadataStream>(newImage.DotNetDirectory!.Metadata!.GetStream(PdbStream.DefaultName), exactMatch: false);
         }
     }
 }
