@@ -330,9 +330,7 @@ namespace AsmResolver.DotNet.Serialized
             IResolutionScope? mostRecentCorLib = null;
             foreach (var reference in AssemblyReferences)
             {
-                if (reference.Name is not null
-                    && KnownCorLibs.KnownCorLibNames.Contains(reference.Name)
-                    && TargetRuntimeProber.TryExtractDotNetRuntimeInfo(reference, out _))
+                if (TargetRuntimeProber.TryExtractDotNetRuntimeInfo(reference, out _))
                 {
                     if (mostRecentCorLib is null || reference.Version > mostRecentCorLib.GetAssembly()!.Version)
                         mostRecentCorLib = reference;

@@ -27,6 +27,11 @@ namespace AsmResolver.DotNet
         public static readonly ICollection<string> KnownCorLibNames;
 
         /// <summary>
+        /// A collection of names of known implementations of the common runtime library.
+        /// </summary>
+        public static readonly ICollection<Utf8String> KnownCorLibUtf8Names;
+
+        /// <summary>
         /// References mscorlib.dll, Version=2.0.0.0, PublicKeyToken=B77A5C561934E089. This is used by .NET assemblies
         /// targeting the .NET Framework 2.0, 3.0 and 3.5.
         /// </summary>
@@ -323,6 +328,7 @@ namespace AsmResolver.DotNet
             };
 
             KnownCorLibNames = new HashSet<string>(KnownCorLibReferences.Select(r => r.Name!.Value));
+            KnownCorLibUtf8Names = new HashSet<Utf8String>(KnownCorLibReferences.Select(r => r.Name!));
         }
 
         /// <summary>

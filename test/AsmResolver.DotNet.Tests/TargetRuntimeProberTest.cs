@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using AsmResolver.DotNet.Builder;
 using AsmResolver.DotNet.Signatures;
 using AsmResolver.PE;
 using AsmResolver.PE.DotNet.Metadata.Tables;
@@ -105,5 +106,73 @@ public class TargetRuntimeProberTest
         var runtimeInfo = TargetRuntimeProber.ExtractDotNetRuntimeInfo(unsupportedCorLib);
 
         Assert.Equal(DotNetRuntimeInfo.NetFramework(4, 0), runtimeInfo);
+    }
+
+    private static PEImage PrepareImageWithTargetFrameworkAttribute(AssemblyReference corlib, string name, string displayName)
+    {
+        var assembly = new AssemblyDefinition("TestAssembly", new Version(1, 0, 0, 0));
+        var module = new ModuleDefinition("TestAssembly.dll", corlib);
+        assembly.Modules.Add(module);
+
+        var ctor = corlib
+            .CreateTypeReference("System.Runtime.Versioning", "TargetFrameworkAttribute")
+            .CreateMemberReference(".ctor", MethodSignature.CreateInstance(module.CorLibTypeFactory.Void, [module.CorLibTypeFactory.String]));
+
+        assembly.CustomAttributes.Add(new CustomAttribute(ctor, new CustomAttributeSignature(
+            fixedArguments: [new CustomAttributeArgument(module.CorLibTypeFactory.String, name)],
+            namedArguments:
+            [
+                new(CustomAttributeArgumentMemberType.Property, "FrameworkDisplayName", module.CorLibTypeFactory.String,
+                    new CustomAttributeArgument(module.CorLibTypeFactory.String, displayName))
+            ]
+        )));
+
+        return module.ToPEImage(new ManagedPEImageBuilder());
+    }
+
+    [Theory]
+    [InlineData(".NETFramework,Version=v4.8", ".NET Framework 4.8", 4, 8, null)]
+    [InlineData(".NETFramework,Version=v4.7.2", ".NET Framework 4.7.2", 4, 7, 2)]
+    public void InferSpecificFrameworkFronAttribute(string name, string displayName, int major, int minor, int? revision)
+    {
+        var image = PrepareImageWithTargetFrameworkAttribute(KnownCorLibs.MsCorLib_v4_0_0_0, name, displayName);
+
+        Assert.True(TargetRuntimeProber.TryGetLikelyTargetRuntime(image, out var targetRuntime));
+
+        var expected = revision.HasValue
+            ? DotNetRuntimeInfo.NetFramework(major, minor, revision.Value)
+            :  DotNetRuntimeInfo.NetFramework(major, minor);
+
+        Assert.Equal(expected, targetRuntime);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void InvalidFrameworkAttributeShouldDefaultToCorLib(int actualVersion)
+    {
+        var image = PrepareImageWithTargetFrameworkAttribute(
+            actualVersion == 2
+                ? KnownCorLibs.MsCorLib_v2_0_0_0
+                : KnownCorLibs.MsCorLib_v4_0_0_0,
+            ".NETFramework,Version=v2.999999999999",
+            ".NET Framework 2.999999999999"
+        );
+
+        Assert.True(TargetRuntimeProber.TryGetLikelyTargetRuntime(image, out var targetRuntime));
+        Assert.Equal(DotNetRuntimeInfo.NetFramework(actualVersion, 0), targetRuntime);
+    }
+
+    [Fact]
+    public void FrameworkAttributeShouldBeIgnoredIfMajorVersionMismatches()
+    {
+        var image = PrepareImageWithTargetFrameworkAttribute(
+                KnownCorLibs.MsCorLib_v2_0_0_0,
+            ".NETFramework,Version=v4.7.2",
+            ".NET Framework 4.7.2"
+        );
+
+        Assert.True(TargetRuntimeProber.TryGetLikelyTargetRuntime(image, out var targetRuntime));
+        Assert.Equal(DotNetRuntimeInfo.NetFramework(2, 0), targetRuntime);
     }
 }
