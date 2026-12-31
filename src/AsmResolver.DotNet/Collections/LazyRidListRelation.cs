@@ -84,7 +84,11 @@ namespace AsmResolver.DotNet.Collections
 
                     memberRanges[ownerRid] = memberRange;
                     foreach (var memberToken in memberRange)
-                        memberOwnerRids[memberToken.Rid - 1] = ownerRid;
+                    {
+                        int index = (int) (memberToken.Rid - 1);
+                        if (index >= 0 && index < memberOwnerRids.Length)
+                            memberOwnerRids[index] = ownerRid;
+                    }
                 }
 
                 // Assign in reverse order. This is again to ensure a data race does not happen with the conditions

@@ -23,6 +23,9 @@ namespace AsmResolver.PE.DotNet.Metadata.Tables
         /// <param name="endRid">The ending row identifier. This identifier is exclusive.</param>
         public MetadataRange(TableIndex table, uint startRid, uint endRid)
         {
+            if (startRid > endRid)
+                throw new ArgumentOutOfRangeException(nameof(startRid));
+
             Table = table;
             StartRid = startRid;
             EndRid = endRid;
@@ -38,6 +41,9 @@ namespace AsmResolver.PE.DotNet.Metadata.Tables
         /// <param name="endRid">The ending row identifier. This identifier is exclusive.</param>
         public MetadataRange(IMetadataTable redirectionTable, TableIndex table, uint startRid, uint endRid)
         {
+            if (startRid > endRid)
+                throw new ArgumentOutOfRangeException(nameof(startRid));
+
             Table = table;
             StartRid = startRid;
             EndRid = endRid;

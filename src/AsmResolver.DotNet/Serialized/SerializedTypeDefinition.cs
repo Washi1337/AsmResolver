@@ -127,27 +127,38 @@ namespace AsmResolver.DotNet.Serialized
 
         /// <inheritdoc />
         protected override IList<FieldDefinition> GetFields() =>
-            CreateMemberCollection<FieldDefinition>(_context.ParentModule.GetFieldRange(MetadataToken.Rid));
+            CreateMemberCollection<FieldDefinition>(_context.ParentModule.GetFieldRange(MetadataToken.Rid), "fields");
 
         /// <inheritdoc />
         protected override IList<MethodDefinition> GetMethods() =>
-            CreateMemberCollection<MethodDefinition>(_context.ParentModule.GetMethodRange(MetadataToken.Rid));
+            CreateMemberCollection<MethodDefinition>(_context.ParentModule.GetMethodRange(MetadataToken.Rid), "methods");
 
         /// <inheritdoc />
         protected override IList<PropertyDefinition> GetProperties() =>
-            CreateMemberCollection<PropertyDefinition>(_context.ParentModule.GetPropertyRange(MetadataToken.Rid));
+            CreateMemberCollection<PropertyDefinition>(_context.ParentModule.GetPropertyRange(MetadataToken.Rid), "properties");
 
         /// <inheritdoc />
         protected override IList<EventDefinition> GetEvents() =>
-            CreateMemberCollection<EventDefinition>(_context.ParentModule.GetEventRange(MetadataToken.Rid));
+            CreateMemberCollection<EventDefinition>(_context.ParentModule.GetEventRange(MetadataToken.Rid), "events");
 
-        private IList<TMember> CreateMemberCollection<TMember>(MetadataRange range)
+        private IList<TMember> CreateMemberCollection<TMember>(MetadataRange range, string name)
             where TMember : class, IMetadataMember, IOwnedCollectionElement<TypeDefinition>
         {
             var result = new MemberCollection<TypeDefinition, TMember>(this, range.Count);
 
+            bool reported = false;
             foreach (var token in range)
-                result.AddNoOwnerCheck((TMember) _context.ParentModule.LookupMember(token));
+            {
+                if (_context.ParentModule.TryLookupMember(token, out TMember? member))
+                {
+                    result.AddNoOwnerCheck(member);
+                }
+                else if (!reported)
+                {
+                    _context.BadImage($"Type {this.SafeToString()} contains invalid {name}.");
+                    reported = true;
+                }
+            }
 
             return result;
         }

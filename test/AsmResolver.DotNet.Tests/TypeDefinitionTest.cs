@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using AsmResolver.DotNet.Builder;
+using AsmResolver.DotNet.Serialized;
 using AsmResolver.DotNet.Signatures;
 using AsmResolver.DotNet.TestCases.CustomAttributes;
 using AsmResolver.DotNet.TestCases.Events;
@@ -12,6 +14,7 @@ using AsmResolver.DotNet.TestCases.NestedClasses;
 using AsmResolver.DotNet.TestCases.Properties;
 using AsmResolver.DotNet.TestCases.Types;
 using AsmResolver.DotNet.TestCases.Types.Structs;
+using AsmResolver.PE.DotNet.Metadata;
 using AsmResolver.PE.DotNet.Metadata.Tables;
 using Xunit;
 
@@ -406,6 +409,38 @@ namespace AsmResolver.DotNet.Tests
         }
 
         [Fact]
+        public void ReadInvalidPropertiesList()
+        {
+            // Prepare module with some types and properties.
+            var module = new ModuleDefinition(nameof(ReadInvalidEventList));
+            var signature = PropertySignature.CreateInstance(module.CorLibTypeFactory.Object);
+
+            var type1 = new TypeDefinition(null, "SomeType", TypeAttributes.Public, module.CorLibTypeFactory.Object.Type);
+            type1.Properties.Add(new PropertyDefinition("Property1", 0, signature));
+            type1.Properties.Add(new PropertyDefinition("Property2", 0, signature));
+            module.TopLevelTypes.Add(type1);
+
+            var type2 = new TypeDefinition(null, "SomeType2", TypeAttributes.Public, module.CorLibTypeFactory.Object.Type);
+            module.TopLevelTypes.Add(type2);
+
+            // Lower to a PE image.
+            var result = new ManagedPEImageBuilder().CreateImage(module);
+            var image = result.ConstructedImage!;
+            var type1Token = result.TokenMapping[type1];
+            var type2Token = result.TokenMapping[type2];
+
+            // Add invalid EventMap
+            var stream = image.DotNetDirectory!.Metadata!.GetStream<TablesStream>();
+            stream.GetTable<PropertyMapRow>(TableIndex.PropertyMap).Add(new PropertyMapRow(type2Token.Rid, 0xFE00));
+
+            // Verify.
+            var bag = new DiagnosticBag();
+            var newModule = ModuleDefinition.FromImage(image, new ModuleReaderParameters(bag));
+            Assert.Equal(2, newModule.LookupMember<TypeDefinition>(type1Token).Properties.Count);
+            Assert.Empty(newModule.LookupMember<TypeDefinition>(type2Token).Properties);
+        }
+
+        [Fact]
         public void ReadEmptyEvents()
         {
             var module = ModuleDefinition.FromFile(typeof(NoEvents).Assembly.Location, TestReaderParameters);
@@ -470,6 +505,38 @@ namespace AsmResolver.DotNet.Tests
                 nameof(MultipleEvents.Event2),
                 nameof(MultipleEvents.Event3),
             }, newType.Events.Select(p => p.Name));
+        }
+
+        [Fact]
+        public void ReadInvalidEventList()
+        {
+            // Prepare module with some types and events.
+            var module = new ModuleDefinition(nameof(ReadInvalidEventList));
+            var eventHandler = KnownCorLibs.MsCorLib_v4_0_0_0.CreateTypeReference("System", "EventArgs");
+
+            var type1 = new TypeDefinition(null, "SomeType", TypeAttributes.Public, module.CorLibTypeFactory.Object.Type);
+            type1.Events.Add(new EventDefinition("Event1", 0, eventHandler));
+            type1.Events.Add(new EventDefinition("Event2", 0, eventHandler));
+            module.TopLevelTypes.Add(type1);
+
+            var type2 = new TypeDefinition(null, "SomeType2", TypeAttributes.Public, module.CorLibTypeFactory.Object.Type);
+            module.TopLevelTypes.Add(type2);
+
+            // Lower to a PE image.
+            var result = new ManagedPEImageBuilder().CreateImage(module);
+            var image = result.ConstructedImage!;
+            var type1Token = result.TokenMapping[type1];
+            var type2Token = result.TokenMapping[type2];
+
+            // Add invalid EventMap
+            var stream = image.DotNetDirectory!.Metadata!.GetStream<TablesStream>();
+            stream.GetTable<EventMapRow>(TableIndex.EventMap).Add(new EventMapRow(type2Token.Rid, 0xFE00));
+
+            // Verify.
+            var bag = new DiagnosticBag();
+            var newModule = ModuleDefinition.FromImage(image, new ModuleReaderParameters(bag));
+            Assert.Equal(2, newModule.LookupMember<TypeDefinition>(type1Token).Events.Count);
+            Assert.Empty(newModule.LookupMember<TypeDefinition>(type2Token).Events);
         }
 
         [Fact]
