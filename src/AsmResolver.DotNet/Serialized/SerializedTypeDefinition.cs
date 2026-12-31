@@ -49,22 +49,22 @@ namespace AsmResolver.DotNet.Serialized
 
         /// <inheritdoc />
         public override bool HasFields => FieldsInternal is null
-            ? !_context.ParentModule.GetFieldRange(MetadataToken.Rid).IsEmpty
+            ? !_context.ParentModule.FieldLists.GetMemberRange(MetadataToken.Rid).IsEmpty
             : FieldsInternal.Count > 0;
 
         /// <inheritdoc />
         public override bool HasMethods => MethodsInternal is null
-            ? !_context.ParentModule.GetMethodRange(MetadataToken.Rid).IsEmpty
+            ? !_context.ParentModule.MethodLists.GetMemberRange(MetadataToken.Rid).IsEmpty
             : MethodsInternal.Count > 0;
 
         /// <inheritdoc />
         public override bool HasProperties => PropertiesInternal is null
-            ? !_context.ParentModule.GetPropertyRange(MetadataToken.Rid).IsEmpty
+            ? !_context.ParentModule.PropertyLists.GetMemberRange(MetadataToken.Rid).IsEmpty
             : PropertiesInternal.Count > 0;
 
         /// <inheritdoc />
         public override bool HasEvents => EventsInternal is null
-            ? !_context.ParentModule.GetEventRange(MetadataToken.Rid).IsEmpty
+            ? !_context.ParentModule.EventLists.GetMemberRange(MetadataToken.Rid).IsEmpty
             : EventsInternal.Count > 0;
 
         /// <inheritdoc />
@@ -126,41 +126,43 @@ namespace AsmResolver.DotNet.Serialized
         }
 
         /// <inheritdoc />
-        protected override IList<FieldDefinition> GetFields() =>
-            CreateMemberCollection<FieldDefinition>(_context.ParentModule.GetFieldRange(MetadataToken.Rid), "fields");
-
-        /// <inheritdoc />
-        protected override IList<MethodDefinition> GetMethods() =>
-            CreateMemberCollection<MethodDefinition>(_context.ParentModule.GetMethodRange(MetadataToken.Rid), "methods");
-
-        /// <inheritdoc />
-        protected override IList<PropertyDefinition> GetProperties() =>
-            CreateMemberCollection<PropertyDefinition>(_context.ParentModule.GetPropertyRange(MetadataToken.Rid), "properties");
-
-        /// <inheritdoc />
-        protected override IList<EventDefinition> GetEvents() =>
-            CreateMemberCollection<EventDefinition>(_context.ParentModule.GetEventRange(MetadataToken.Rid), "events");
-
-        private IList<TMember> CreateMemberCollection<TMember>(MetadataRange range, string name)
-            where TMember : class, IMetadataMember, IOwnedCollectionElement<TypeDefinition>
+        protected override IList<FieldDefinition> GetFields()
         {
-            var result = new MemberCollection<TypeDefinition, TMember>(this, range.Count);
+            return _context.ParentModule.CreateMemberCollection<TypeDefinition, TypeDefinitionRow, FieldDefinition>(
+                owner: this,
+                list: _context.ParentModule.FieldLists,
+                membersName: "fields"
+            );
+        }
 
-            bool reported = false;
-            foreach (var token in range)
-            {
-                if (_context.ParentModule.TryLookupMember(token, out TMember? member))
-                {
-                    result.AddNoOwnerCheck(member);
-                }
-                else if (!reported)
-                {
-                    _context.BadImage($"Type {this.SafeToString()} contains invalid {name}.");
-                    reported = true;
-                }
-            }
+        /// <inheritdoc />
+        protected override IList<MethodDefinition> GetMethods()
+        {
+            return _context.ParentModule.CreateMemberCollection<TypeDefinition, TypeDefinitionRow, MethodDefinition>(
+                owner: this,
+                list: _context.ParentModule.MethodLists,
+                membersName: "methods"
+            );
+        }
 
-            return result;
+        /// <inheritdoc />
+        protected override IList<PropertyDefinition> GetProperties()
+        {
+            return _context.ParentModule.CreateMemberCollection<TypeDefinition, PropertyMapRow, PropertyDefinition>(
+                owner: this,
+                list: _context.ParentModule.PropertyLists,
+                membersName: "properties"
+            );
+        }
+
+        /// <inheritdoc />
+        protected override IList<EventDefinition> GetEvents()
+        {
+            return _context.ParentModule.CreateMemberCollection<TypeDefinition, EventMapRow, EventDefinition>(
+                owner: this,
+                list: _context.ParentModule.EventLists,
+                membersName: "events"
+            );
         }
 
         /// <inheritdoc />

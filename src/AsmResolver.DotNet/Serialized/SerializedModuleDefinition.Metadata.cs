@@ -13,11 +13,6 @@ namespace AsmResolver.DotNet.Serialized
     public partial class SerializedModuleDefinition
     {
         private readonly CachedSerializedMemberFactory _memberFactory;
-        private readonly LazyRidListRelation<TypeDefinitionRow> _fieldLists;
-        private readonly LazyRidListRelation<TypeDefinitionRow> _methodLists;
-        private readonly LazyRidListRelation<MethodDefinitionRow> _paramLists;
-        private readonly LazyRidListRelation<PropertyMapRow> _propertyLists;
-        private readonly LazyRidListRelation<EventMapRow> _eventLists;
 
         private OneToManyRelation<uint, uint>? _typeDefTree;
         private OneToManyRelation<MetadataToken, uint>? _semantics;
@@ -36,6 +31,31 @@ namespace AsmResolver.DotNet.Serialized
         private OneToOneRelation<MetadataToken, uint>? _fieldLayouts;
 
         private Dictionary<MetadataToken, UnmanagedExportInfo>? _exportInfos;
+
+        internal LazyRidListRelation<TypeDefinitionRow> FieldLists
+        {
+            get;
+        }
+
+        internal LazyRidListRelation<TypeDefinitionRow> MethodLists
+        {
+            get;
+        }
+
+        internal LazyRidListRelation<MethodDefinitionRow> ParamLists
+        {
+            get;
+        }
+
+        internal LazyRidListRelation<PropertyMapRow> PropertyLists
+        {
+            get;
+        }
+
+        internal LazyRidListRelation<EventMapRow> EventLists
+        {
+            get;
+        }
 
         [MemberNotNull(nameof(_typeDefTree))]
         private void EnsureTypeDefinitionTreeInitialized()
@@ -68,25 +88,40 @@ namespace AsmResolver.DotNet.Serialized
             return _typeDefTree.GetKey(nestedTypeRid);
         }
 
-        internal MetadataRange GetFieldRange(uint typeRid) => _fieldLists.GetMemberRange(typeRid);
+        internal MemberCollection<TOwner, TMember> CreateMemberCollection<TOwner, TRow, TMember>(
+            TOwner owner,
+            LazyRidListRelation<TRow> list,
+            string membersName
+        )
+            where TOwner : class, IMetadataMember
+            where TRow : struct, IMetadataRow
+            where TMember : class, IMetadataMember, IOwnedCollectionElement<TOwner>
+        {
+            var memberRange = list.GetMemberRange(owner.MetadataToken.Rid);
 
-        internal uint GetFieldDeclaringType(uint fieldRid) => _fieldLists.GetMemberOwner(fieldRid);
+            var result = new MemberCollection<TOwner, TMember>(owner, memberRange.Count);
 
-        internal MetadataRange GetMethodRange(uint typeRid) => _methodLists.GetMemberRange(typeRid);
+            bool reported = false;
+            foreach (var token in memberRange)
+            {
+                // We need the extra owner check because corrupted/maliciously crafted binaries can contain
+                // metadata ranges that are overlapping or shared among multiple owners.
+                if (list.GetMemberOwnerRid(token.Rid) == owner.MetadataToken.Rid
+                    && TryLookupMember(token, out TMember? member))
+                {
+                    result.AddNoOwnerCheck(member);
+                }
+                else if (!reported)
+                {
+                    ReaderContext.BadImage($"{owner.SafeToString()} contains invalid {membersName}.");
 
-        internal uint GetMethodDeclaringType(uint methodRid) => _methodLists.GetMemberOwner(methodRid);
+                    // Only report error once to avoid spam.
+                    reported = true;
+                }
+            }
 
-        internal MetadataRange GetParameterRange(uint methodRid) => _paramLists.GetMemberRange(methodRid);
-
-        internal uint GetParameterOwner(uint paramRid) => _paramLists.GetMemberOwner(paramRid);
-
-        internal MetadataRange GetPropertyRange(uint typeRid) => _propertyLists.GetMemberRange(typeRid);
-
-        internal uint GetPropertyDeclaringType(uint propertyRid) => _propertyLists.GetMemberOwner(propertyRid);
-
-        internal MetadataRange GetEventRange(uint typeRid) => _eventLists.GetMemberRange(typeRid);
-
-        internal uint GetEventDeclaringType(uint eventRid) => _eventLists.GetMemberOwner(eventRid);
+            return result;
+        }
 
         [MemberNotNull(nameof(_semantics))]
         [MemberNotNull(nameof(_semanticMethods))]

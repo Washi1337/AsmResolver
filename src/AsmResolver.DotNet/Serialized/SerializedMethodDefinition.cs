@@ -39,7 +39,7 @@ namespace AsmResolver.DotNet.Serialized
 
         /// <inheritdoc />
         public override bool HasParameterDefinitions => ParameterDefinitionsInternal is null
-            ? !_context.ParentModule.GetParameterRange(MetadataToken.Rid).IsEmpty
+            ? !_context.ParentModule.ParamLists.GetMemberRange(MetadataToken.Rid).IsEmpty
             : ParameterDefinitionsInternal.Count > 0;
 
         /// <inheritdoc />
@@ -80,7 +80,7 @@ namespace AsmResolver.DotNet.Serialized
         /// <inheritdoc />
         protected override TypeDefinition? GetDeclaringType()
         {
-            var declaringTypeToken = new MetadataToken(TableIndex.TypeDef, _context.ParentModule.GetMethodDeclaringType(MetadataToken.Rid));
+            var declaringTypeToken = new MetadataToken(TableIndex.TypeDef, _context.ParentModule.MethodLists.GetMemberOwnerRid(MetadataToken.Rid));
             return _context.ParentModule.TryLookupMember(declaringTypeToken, out var member)
                 ? member as TypeDefinition
                 : _context.BadImageAndReturn<TypeDefinition>(
@@ -90,16 +90,11 @@ namespace AsmResolver.DotNet.Serialized
         /// <inheritdoc />
         protected override IList<ParameterDefinition> GetParameterDefinitions()
         {
-            var parameterRange = _context.ParentModule.GetParameterRange(MetadataToken.Rid);
-            var result = new MemberCollection<MethodDefinition, ParameterDefinition>(this, parameterRange.Count);
-
-            foreach (var token in parameterRange)
-            {
-                if (_context.ParentModule.TryLookupMember(token, out var member) && member is ParameterDefinition parameter)
-                    result.AddNoOwnerCheck(parameter);
-            }
-
-            return result;
+            return _context.ParentModule.CreateMemberCollection<MethodDefinition, MethodDefinitionRow, ParameterDefinition>(
+                owner: this,
+                list: _context.ParentModule.ParamLists,
+                membersName: "parameters"
+            );
         }
 
         /// <inheritdoc />

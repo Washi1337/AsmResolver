@@ -41,7 +41,7 @@ namespace AsmResolver.DotNet.Serialized
         /// <inheritdoc />
         protected override MethodDefinition? GetMethod()
         {
-            var ownerToken = new MetadataToken(TableIndex.Method, _context.ParentModule.GetParameterOwner(MetadataToken.Rid));
+            var ownerToken = new MetadataToken(TableIndex.Method, _context.ParentModule.ParamLists.GetMemberOwnerRid(MetadataToken.Rid));
             return _context.ParentModule.TryLookupMember(ownerToken, out var member)
                 ? member as MethodDefinition
                 : _context.BadImageAndReturn<MethodDefinition>(

@@ -14,8 +14,10 @@ using AsmResolver.DotNet.TestCases.NestedClasses;
 using AsmResolver.DotNet.TestCases.Properties;
 using AsmResolver.DotNet.TestCases.Types;
 using AsmResolver.DotNet.TestCases.Types.Structs;
+using AsmResolver.PE.Builder;
 using AsmResolver.PE.DotNet.Metadata;
 using AsmResolver.PE.DotNet.Metadata.Tables;
+using AsmResolver.PE.File;
 using Xunit;
 
 namespace AsmResolver.DotNet.Tests
@@ -282,6 +284,53 @@ namespace AsmResolver.DotNet.Tests
         }
 
         [Fact]
+        public void MaliciouslyReusedFieldListShouldOnlyBeAddedOnce()
+        {
+            // Prepare module with some types and fields.
+            var assembly = new AssemblyDefinition("Foo", new Version(1, 0, 0, 0));
+            var module = new ModuleDefinition("Foo.dll");
+            module.FileCharacteristics |= Characteristics.Dll;
+            assembly.Modules.Add(module);
+
+            var type1 = new TypeDefinition(null, "SomeType", TypeAttributes.Public, module.CorLibTypeFactory.Object.Type);
+            type1.Fields.Add(new FieldDefinition("Field1", 0, module.CorLibTypeFactory.Object));
+            type1.Fields.Add(new FieldDefinition("Field2", 0, module.CorLibTypeFactory.Object));
+            module.TopLevelTypes.Add(type1);
+
+            var type2 = new TypeDefinition(null, "SomeType2", TypeAttributes.Public, module.CorLibTypeFactory.Object.Type);
+            module.TopLevelTypes.Add(type2);
+
+            var type3 = new TypeDefinition(null, "SomeType3", TypeAttributes.Public, module.CorLibTypeFactory.Object.Type);
+            module.TopLevelTypes.Add(type3);
+
+            var type4 = new TypeDefinition(null, "SomeType4", TypeAttributes.Public, module.CorLibTypeFactory.Object.Type);
+            module.TopLevelTypes.Add(type4);
+
+            // Lower to a PE image.
+            var result = new ManagedPEImageBuilder().CreateImage(module);
+            var image = result.ConstructedImage!;
+            var type1Token = result.TokenMapping[type1];
+            var type2Token = result.TokenMapping[type2];
+            var type3Token = result.TokenMapping[type3];
+            var type4Token = result.TokenMapping[type4];
+
+            // Make type 3 reuse the field list of type 1.
+            var stream = image.DotNetDirectory!.Metadata!.GetStream<TablesStream>();
+            var typeTable = stream.GetTable<TypeDefinitionRow>(TableIndex.TypeDef);
+
+            ref var type3Row = ref typeTable.GetRowRef(type3Token.Rid);
+            type3Row.FieldList = typeTable.GetByRid(type1Token.Rid).FieldList;
+            ref var type4Row = ref typeTable.GetRowRef(type4Token.Rid);
+            type4Row.FieldList = typeTable.GetByRid(type2Token.Rid).FieldList;
+
+            // Verify.
+            var bag = new DiagnosticBag();
+            var newModule = ModuleDefinition.FromImage(image, new ModuleReaderParameters(bag));
+            Assert.Equal(2, newModule.LookupMember<TypeDefinition>(type1Token).Fields.Count);
+            Assert.Empty(newModule.LookupMember<TypeDefinition>(type3Token).Fields);
+        }
+
+        [Fact]
         public void ReadEmptyMethods()
         {
             var module = ModuleDefinition.FromFile(typeof(NoMethods).Assembly.Location, TestReaderParameters);
@@ -341,6 +390,54 @@ namespace AsmResolver.DotNet.Tests
             var type = module.TopLevelTypes.First(t => t.Name == nameof(MultipleMethods));
             var newType = RebuildAndLookup(type);
             AssertNamesEqual(type.Methods, newType.Methods);
+        }
+
+        [Fact]
+        public void MaliciouslyReusedMethodListShouldOnlyBeAddedOnce()
+        {
+            // Prepare module with some types and methods.
+            var assembly = new AssemblyDefinition("Foo", new Version(1, 0, 0, 0));
+            var module = new ModuleDefinition("Foo.dll");
+            module.FileCharacteristics |= Characteristics.Dll;
+            assembly.Modules.Add(module);
+
+            var type1 = new TypeDefinition(null, "SomeType", TypeAttributes.Public, module.CorLibTypeFactory.Object.Type);
+            var signature = MethodSignature.CreateStatic(module.CorLibTypeFactory.Void, []);
+            type1.Methods.Add(new MethodDefinition("Method1", MethodAttributes.Static, signature));
+            type1.Methods.Add(new MethodDefinition("Method2", MethodAttributes.Static, signature));
+            module.TopLevelTypes.Add(type1);
+
+            var type2 = new TypeDefinition(null, "SomeType2", TypeAttributes.Public, module.CorLibTypeFactory.Object.Type);
+            module.TopLevelTypes.Add(type2);
+
+            var type3 = new TypeDefinition(null, "SomeType3", TypeAttributes.Public, module.CorLibTypeFactory.Object.Type);
+            module.TopLevelTypes.Add(type3);
+
+            var type4 = new TypeDefinition(null, "SomeType4", TypeAttributes.Public, module.CorLibTypeFactory.Object.Type);
+            module.TopLevelTypes.Add(type4);
+
+            // Lower to a PE image.
+            var result = new ManagedPEImageBuilder().CreateImage(module);
+            var image = result.ConstructedImage!;
+            var type1Token = result.TokenMapping[type1];
+            var type2Token = result.TokenMapping[type2];
+            var type3Token = result.TokenMapping[type3];
+            var type4Token = result.TokenMapping[type4];
+
+            // Make type 3 reuse the field list of type 1.
+            var stream = image.DotNetDirectory!.Metadata!.GetStream<TablesStream>();
+            var typeTable = stream.GetTable<TypeDefinitionRow>(TableIndex.TypeDef);
+
+            ref var type3Row = ref typeTable.GetRowRef(type3Token.Rid);
+            type3Row.MethodList = typeTable.GetByRid(type1Token.Rid).MethodList;
+            ref var type4Row = ref typeTable.GetRowRef(type4Token.Rid);
+            type4Row.MethodList = typeTable.GetByRid(type2Token.Rid).MethodList;
+
+            // Verify.
+            var bag = new DiagnosticBag();
+            var newModule = ModuleDefinition.FromImage(image, new ModuleReaderParameters(bag));
+            Assert.Equal(2, newModule.LookupMember<TypeDefinition>(type1Token).Methods.Count);
+            Assert.Empty(newModule.LookupMember<TypeDefinition>(type3Token).Methods);
         }
 
         [Fact]
@@ -429,7 +526,7 @@ namespace AsmResolver.DotNet.Tests
             var type1Token = result.TokenMapping[type1];
             var type2Token = result.TokenMapping[type2];
 
-            // Add invalid EventMap
+            // Add invalid PropertyMap
             var stream = image.DotNetDirectory!.Metadata!.GetStream<TablesStream>();
             stream.GetTable<PropertyMapRow>(TableIndex.PropertyMap).Add(new PropertyMapRow(type2Token.Rid, 0xFE00));
 

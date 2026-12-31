@@ -3,7 +3,9 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Xml.Linq;
+using AsmResolver.DotNet.Builder;
 using AsmResolver.DotNet.Code.Cil;
+using AsmResolver.DotNet.Serialized;
 using AsmResolver.DotNet.Signatures;
 using AsmResolver.DotNet.TestCases.Events;
 using AsmResolver.DotNet.TestCases.Generics;
@@ -14,6 +16,7 @@ using AsmResolver.PE;
 using AsmResolver.PE.Builder;
 using AsmResolver.PE.DotNet;
 using AsmResolver.PE.DotNet.Cil;
+using AsmResolver.PE.DotNet.Metadata;
 using AsmResolver.PE.DotNet.Metadata.Tables;
 using AsmResolver.PE.DotNet.VTableFixups;
 using AsmResolver.PE.File;
@@ -101,6 +104,55 @@ namespace AsmResolver.DotNet.Tests
             var method = (MethodDefinition) module.LookupMember(
                 typeof(MultipleMethods).GetMethod(nameof(MultipleMethods.MultipleParameterMethod))!.MetadataToken);
             Assert.Equal(3, method.ParameterDefinitions.Count);
+        }
+
+        [Fact]
+        public void MaliciouslyReusedParameterListShouldOnlyBeAddedOnce()
+        {
+            // Prepare module with some types and methods.
+            var assembly = new AssemblyDefinition("Foo", new Version(1, 0, 0, 0));
+            var module = new ModuleDefinition("Foo.dll");
+            module.FileCharacteristics |= Characteristics.Dll;
+            assembly.Modules.Add(module);
+
+            var type = module.GetOrCreateModuleType();
+            var signature = MethodSignature.CreateStatic(module.CorLibTypeFactory.Void, [module.CorLibTypeFactory.Int32, module.CorLibTypeFactory.Int32]);
+            var method1 = new MethodDefinition("Method", MethodAttributes.Static, signature);
+            method1.ParameterDefinitions.Add(new ParameterDefinition("param1"));
+            method1.ParameterDefinitions.Add(new ParameterDefinition("param2"));
+            type.Methods.Add(method1);
+
+            var method2 = new MethodDefinition("Method2", MethodAttributes.Static, signature);
+            type.Methods.Add(method2);
+
+            var method3 = new MethodDefinition("Method2", MethodAttributes.Static, signature);
+            type.Methods.Add(method3);
+
+            var method4 = new MethodDefinition("Method2", MethodAttributes.Static, signature);
+            type.Methods.Add(method4);
+
+            // Lower to a PE image.
+            var result = new ManagedPEImageBuilder().CreateImage(module);
+            var image = result.ConstructedImage!;
+            var method1Token = result.TokenMapping[method1];
+            var method2Token = result.TokenMapping[method2];
+            var method3Token = result.TokenMapping[method3];
+            var method4Token = result.TokenMapping[method4];
+
+            // Make type 3 reuse the field list of type 1.
+            var stream = image.DotNetDirectory!.Metadata!.GetStream<TablesStream>();
+            var methodTable = stream.GetTable<MethodDefinitionRow>(TableIndex.Method);
+
+            ref var method3Row = ref methodTable.GetRowRef(method3Token.Rid);
+            method3Row.ParameterList = methodTable.GetByRid(method1Token.Rid).ParameterList;
+            ref var method4Row = ref methodTable.GetRowRef(method4Token.Rid);
+            method4Row.ParameterList = methodTable.GetByRid(method2Token.Rid).ParameterList;
+
+            // Verify.
+            var bag = new DiagnosticBag();
+            var newModule = ModuleDefinition.FromImage(image, new ModuleReaderParameters(bag));
+            Assert.Equal(2, newModule.LookupMember<MethodDefinition>(method1Token).ParameterDefinitions.Count);
+            Assert.Empty(newModule.LookupMember<MethodDefinition>(method3Token).ParameterDefinitions);
         }
 
         [Fact]

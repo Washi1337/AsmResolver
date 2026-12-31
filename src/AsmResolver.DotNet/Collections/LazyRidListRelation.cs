@@ -87,7 +87,14 @@ namespace AsmResolver.DotNet.Collections
                     {
                         int index = (int) (memberToken.Rid - 1);
                         if (index >= 0 && index < memberOwnerRids.Length)
-                            memberOwnerRids[index] = ownerRid;
+                        {
+                            // For corrupt/maliciously crafted binaries, it can be the case that ranges overlap or
+                            // are shared among multiple implied owners.
+                            //
+                            // We assume first owner implied by the member ranges wins the race.
+                            if (memberOwnerRids[index] == 0)
+                                memberOwnerRids[index] = ownerRid;
+                        }
                     }
                 }
 
@@ -106,7 +113,7 @@ namespace AsmResolver.DotNet.Collections
                 : MetadataRange.Empty;
         }
 
-        public uint GetMemberOwner(uint memberRid)
+        public uint GetMemberOwnerRid(uint memberRid)
         {
             EnsureIsInitialized();
             return memberRid - 1 < _memberOwnerRids.Length
