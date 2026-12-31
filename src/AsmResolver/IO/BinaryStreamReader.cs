@@ -612,6 +612,27 @@ namespace AsmResolver.IO
         /// <returns><c>true</c> if the delimiter byte was found and consumed, <c>false</c> otherwise.</returns>
         public bool AdvanceUntil(byte delimiter, bool consumeDelimiter)
         {
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP2_1_OR_GREATER
+            if (DataSource is ISpanAccessibleDataSource source && source.TryGetSpan(Offset, (int) RemainingLength, out var span))
+            {
+                int index = span.IndexOf(delimiter);
+                if (index == -1)
+                {
+                    Offset = EndOffset;
+                    return false;
+                }
+
+                RelativeOffset += (uint) index + 1;
+                if (!consumeDelimiter)
+                {
+                    RelativeOffset--;
+                    return true;
+                }
+
+                return false;
+            }
+#endif
+
             while (RelativeOffset < Length)
             {
                 byte b = ReadByte();
@@ -662,6 +683,18 @@ namespace AsmResolver.IO
         public Utf8String ReadUtf8String()
         {
             byte[] data = ReadBytesUntil(0, false);
+            return data.Length != 0
+                ? Utf8String.CreateUnsafe(data)
+                : Utf8String.Empty;
+        }
+
+        /// <summary>
+        /// Reads a null-terminated UTF-8 string from the input stream.
+        /// </summary>
+        /// <returns>The read UTF-8 string, excluding the null terminator.</returns>
+        public Utf8String ReadUtf8String(int byteCount)
+        {
+            byte[] data = ReadBytes(byteCount);
             return data.Length != 0
                 ? Utf8String.CreateUnsafe(data)
                 : Utf8String.Empty;
