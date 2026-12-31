@@ -7,7 +7,7 @@ namespace AsmResolver.IO
     /// </summary>
     public class DisplacedDataSource : IDataSource
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP2_1_OR_GREATER
-        , ISpanDataSource
+        , ISpanDataSource, ISpanAccessibleDataSource
 #endif
     {
         private readonly IDataSource _dataSource;
@@ -44,6 +44,18 @@ namespace AsmResolver.IO
         }
 
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP2_1_OR_GREATER
+        /// <inheritdoc />
+        public bool TryGetSpan(ulong address, int length, out ReadOnlySpan<byte> span)
+        {
+            if (_dataSource is not ISpanAccessibleDataSource source)
+            {
+                span = ReadOnlySpan<byte>.Empty;
+                return false;
+            }
+
+            return source.TryGetSpan(address - (ulong) _displacement, length, out span);
+        }
+
         /// <inheritdoc />
         public int ReadBytes(ulong address, Span<byte> buffer)
         {

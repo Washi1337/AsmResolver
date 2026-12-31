@@ -76,15 +76,15 @@ namespace AsmResolver.DotNet.Serialized
             CorLibTypeFactory = CreateCorLibTypeFactory();
 
             // Prepare lazy RID lists.
-            _fieldLists = new LazyRidListRelation<TypeDefinitionRow>(metadata, TableIndex.Field, TableIndex.TypeDef,
+            FieldLists = new LazyRidListRelation<TypeDefinitionRow>(metadata, TableIndex.Field, TableIndex.TypeDef,
                 (rid, _) => rid, tablesStream.GetFieldRange);
-            _methodLists = new LazyRidListRelation<TypeDefinitionRow>(metadata, TableIndex.Method, TableIndex.TypeDef,
+            MethodLists = new LazyRidListRelation<TypeDefinitionRow>(metadata, TableIndex.Method, TableIndex.TypeDef,
                 (rid, _) => rid, tablesStream.GetMethodRange);
-            _paramLists = new LazyRidListRelation<MethodDefinitionRow>(metadata, TableIndex.Param, TableIndex.Method,
+            ParamLists = new LazyRidListRelation<MethodDefinitionRow>(metadata, TableIndex.Param, TableIndex.Method,
                 (rid, _) => rid, tablesStream.GetParameterRange);
-            _propertyLists = new LazyRidListRelation<PropertyMapRow>(metadata, TableIndex.Property, TableIndex.PropertyMap,
+            PropertyLists = new LazyRidListRelation<PropertyMapRow>(metadata, TableIndex.Property, TableIndex.PropertyMap,
                 (_, map) => map.Parent, tablesStream.GetPropertyRange);
-            _eventLists = new LazyRidListRelation<EventMapRow>(metadata, TableIndex.Event, TableIndex.EventMap,
+            EventLists = new LazyRidListRelation<EventMapRow>(metadata, TableIndex.Event, TableIndex.EventMap,
                 (_, map) => map.Parent, tablesStream.GetEventRange);
         }
 
@@ -330,9 +330,7 @@ namespace AsmResolver.DotNet.Serialized
             IResolutionScope? mostRecentCorLib = null;
             foreach (var reference in AssemblyReferences)
             {
-                if (reference.Name is not null
-                    && KnownCorLibs.KnownCorLibNames.Contains(reference.Name)
-                    && TargetRuntimeProber.TryExtractDotNetRuntimeInfo(reference, out _))
+                if (TargetRuntimeProber.TryExtractDotNetRuntimeInfo(reference, out _))
                 {
                     if (mostRecentCorLib is null || reference.Version > mostRecentCorLib.GetAssembly()!.Version)
                         mostRecentCorLib = reference;

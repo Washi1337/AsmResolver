@@ -1,5 +1,6 @@
 using System;
 using System.Text.RegularExpressions;
+using AsmResolver.Shims;
 
 namespace AsmResolver.DotNet
 {
@@ -41,7 +42,7 @@ namespace AsmResolver.DotNet
         /// </summary>
         public const string SilverlightName = "Silverlight";
 
-        private static readonly Regex FormatRegex = new(@"([a-zA-Z.]+)\s*,\s*Version=v(\d+\.\d+)");
+        private static readonly Regex FormatRegex = new(@"([a-zA-Z.]+)\s*,\s*Version=v(\d+\.\d+(\.\d+)?)");
 
         private static readonly Regex NetFxMonikerRegex = new(@"net(\d)(\d)(\d?)");
 
@@ -227,15 +228,17 @@ namespace AsmResolver.DotNet
         /// <returns><c>true</c> if the provided name was in the correct format, <c>false</c> otherwise.</returns>
         public static bool TryParse(string frameworkName, out DotNetRuntimeInfo info)
         {
+            info = default;
+
             var match = FormatRegex.Match(frameworkName);
             if (!match.Success)
-            {
-                info = default;
                 return false;
-            }
+
+            if (!VersionShim.TryParse(match.Groups[2].Value, out var version))
+                return false;
 
             string name = match.Groups[1].Value;
-            var version = new Version(match.Groups[2].Value);
+
             info = new DotNetRuntimeInfo(name, version, ParseProfile(frameworkName));
             return true;
         }
@@ -320,6 +323,9 @@ namespace AsmResolver.DotNet
         /// <inheritdoc />
         public override string ToString()
         {
+            if (string.IsNullOrEmpty(Name))
+                return "<Unknown runtime>";
+
             return Profile is null
                 ? $"{Name},Version=v{Version}"
                 : $"{Name},Version=v{Version},Profile={Profile}";

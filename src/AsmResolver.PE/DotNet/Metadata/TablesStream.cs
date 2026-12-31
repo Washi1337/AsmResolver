@@ -641,11 +641,17 @@ namespace AsmResolver.PE.DotNet.Metadata
             if (index < 0 || index >= ownerTable.Count)
                 return MetadataRange.Empty;
 
+            uint maxMemberRid = (uint) GetTable(memberTableIndex).Count + 1;
+
             // Obtain boundaries.
             uint startRid = ownerTable[index][ownerColumnIndex];
             uint endRid = index < ownerTable.Count - 1
                 ? ownerTable[index + 1][ownerColumnIndex]
-                : (uint) GetTable(memberTableIndex).Count + 1;
+                : maxMemberRid;
+
+            // Check if boundaries make sense.
+            if (startRid > endRid || startRid > maxMemberRid)
+                return MetadataRange.Empty;
 
             // Check if redirect table is present.
             var redirectTable = GetTable(redirectTableIndex);

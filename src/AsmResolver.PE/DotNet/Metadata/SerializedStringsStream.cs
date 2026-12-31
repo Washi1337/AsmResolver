@@ -57,6 +57,17 @@ namespace AsmResolver.PE.DotNet.Metadata
         public override void Write(BinaryStreamWriter writer) => _reader.Fork().WriteToOutput(writer);
 
         /// <inheritdoc />
+        public override uint GetStringByteCountByIndex(uint index)
+        {
+            if (index == 0)
+                return 0;
+
+            var stringsReader = _reader.ForkRelative(index);
+            stringsReader.AdvanceUntil(0, false);
+            return stringsReader.RelativeOffset;
+        }
+
+        /// <inheritdoc />
         public override Utf8String? GetStringByIndex(uint index)
         {
             if (index == 0)
@@ -66,6 +77,23 @@ namespace AsmResolver.PE.DotNet.Metadata
             {
                 var stringsReader = _reader.ForkRelative(index);
                 value = stringsReader.ReadUtf8String();
+                _cachedStrings.TryAdd(index, value);
+            }
+
+            return value;
+        }
+
+        /// <inheritdoc />
+        public override Utf8String? GetStringByIndex(uint index, uint knownByteCount)
+        {
+            if (index == 0)
+                return null;
+
+            if ((!_cachedStrings.TryGetValue(index, out var value) || value.ByteCount != knownByteCount)
+                && index < _reader.Length)
+            {
+                var stringsReader = _reader.ForkRelative(index);
+                value = stringsReader.ReadUtf8String((int) knownByteCount);
                 _cachedStrings.TryAdd(index, value);
             }
 

@@ -8,22 +8,25 @@ namespace AsmResolver.DotNet.Tests
     public class DotNetRuntimeInfoTest
     {
         [Theory]
-        [InlineData(".NETFramework,Version=v2.0", DotNetRuntimeInfo.NetFrameworkName, 2, 0)]
-        [InlineData(".NETFramework,Version=v3.5", DotNetRuntimeInfo.NetFrameworkName, 3, 5)]
-        [InlineData(".NETFramework,Version=v4.0", DotNetRuntimeInfo.NetFrameworkName, 4, 0)]
-        [InlineData(".NETStandard,Version=v1.0", DotNetRuntimeInfo.NetStandardName, 1, 0)]
-        [InlineData(".NETStandard,Version=v2.0", DotNetRuntimeInfo.NetStandardName, 2, 0)]
-        [InlineData(".NETCoreApp,Version=v2.0", DotNetRuntimeInfo.NetCoreAppName, 2, 0)]
-        [InlineData(".NETCoreApp,Version=v5.0", DotNetRuntimeInfo.NetCoreAppName, 5, 0)]
-        [InlineData(".NETCoreApp,Version=v10.0", DotNetRuntimeInfo.NetCoreAppName, 10, 0)]
-        [InlineData(".NETCore,Version=v4.5", DotNetRuntimeInfo.NetCoreName, 4, 5)]
-        [InlineData(".NETPortable,Version=v4.6", DotNetRuntimeInfo.NetPortableName, 4, 6)]
-        public void Parse(string name, string expectedFramework, int major, int minor)
+        [InlineData(".NETFramework,Version=v2.0", DotNetRuntimeInfo.NetFrameworkName, 2, 0, null)]
+        [InlineData(".NETFramework,Version=v3.5", DotNetRuntimeInfo.NetFrameworkName, 3, 5, null)]
+        [InlineData(".NETFramework,Version=v4.0", DotNetRuntimeInfo.NetFrameworkName, 4, 0, null)]
+        [InlineData(".NETFramework,Version=v4.7.2", DotNetRuntimeInfo.NetFrameworkName, 4, 7, 2)]
+        [InlineData(".NETFramework,Version=v4.8", DotNetRuntimeInfo.NetFrameworkName, 4, 8, null)]
+        [InlineData(".NETStandard,Version=v1.0", DotNetRuntimeInfo.NetStandardName, 1, 0, null)]
+        [InlineData(".NETStandard,Version=v2.0", DotNetRuntimeInfo.NetStandardName, 2, 0, null)]
+        [InlineData(".NETCoreApp,Version=v2.0", DotNetRuntimeInfo.NetCoreAppName, 2, 0, null)]
+        [InlineData(".NETCoreApp,Version=v5.0", DotNetRuntimeInfo.NetCoreAppName, 5, 0, null)]
+        [InlineData(".NETCoreApp,Version=v10.0", DotNetRuntimeInfo.NetCoreAppName, 10, 0, null)]
+        [InlineData(".NETCore,Version=v4.5", DotNetRuntimeInfo.NetCoreName, 4, 5, null)]
+        [InlineData(".NETPortable,Version=v4.6", DotNetRuntimeInfo.NetPortableName, 4, 6, null)]
+        public void Parse(string name, string expectedFramework, int major, int minor, int? revision)
         {
-            Assert.Equal(
-                new DotNetRuntimeInfo(expectedFramework, new Version(major, minor)),
-                DotNetRuntimeInfo.Parse(name)
-            );
+            var expected = revision.HasValue
+                ? new DotNetRuntimeInfo(expectedFramework, new Version(major, minor, revision.Value))
+                : new DotNetRuntimeInfo(expectedFramework, new Version(major, minor));
+
+            Assert.Equal(expected, DotNetRuntimeInfo.Parse(name));
         }
 
         [Theory]

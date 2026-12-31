@@ -8,7 +8,7 @@ namespace AsmResolver.IO
     /// </summary>
     public sealed unsafe class UnmanagedDataSource : IDataSource
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP2_1_OR_GREATER
-        , ISpanDataSource
+        , ISpanDataSource, ISpanAccessibleDataSource
 #endif
     {
         private readonly void* _basePointer;
@@ -71,6 +71,19 @@ namespace AsmResolver.IO
         }
 
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP2_1_OR_GREATER
+        /// <inheritdoc />
+        public bool TryGetSpan(ulong address, int length, out ReadOnlySpan<byte> span)
+        {
+            if (IsValidAddress(address) && IsValidAddress(address + (ulong) length))
+            {
+                span = new ReadOnlySpan<byte>((byte*) address, length);
+                return true;
+            }
+
+            span = ReadOnlySpan<byte>.Empty;
+            return false;
+        }
+
         /// <inheritdoc />
         public int ReadBytes(ulong address, Span<byte> buffer)
         {

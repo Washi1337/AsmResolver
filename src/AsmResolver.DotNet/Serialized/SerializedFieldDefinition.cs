@@ -56,7 +56,7 @@ namespace AsmResolver.DotNet.Serialized
         protected override TypeDefinition? GetDeclaringType()
         {
             var module = _context.ParentModule;
-            var declaringTypeToken = new MetadataToken(TableIndex.TypeDef, module.GetFieldDeclaringType(MetadataToken.Rid));
+            var declaringTypeToken = new MetadataToken(TableIndex.TypeDef, module.FieldLists.GetMemberOwnerRid(MetadataToken.Rid));
             return module.TryLookupMember(declaringTypeToken, out var member)
                 ? member as TypeDefinition
                 : _context.BadImageAndReturn<TypeDefinition>(

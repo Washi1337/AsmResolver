@@ -12,6 +12,19 @@ namespace AsmResolver.DotNet;
 /// </summary>
 public static class TargetRuntimeProber
 {
+    // Used to quickly exclude any (maliciously crafted) long names from the assembly references.
+    private static readonly int MinimumCorLibNameByteCount = int.MaxValue;
+    private static readonly int MaximumCorLibNameByteCount = int.MinValue;
+
+    static TargetRuntimeProber()
+    {
+        foreach (var name in KnownCorLibs.KnownCorLibUtf8Names)
+        {
+            MinimumCorLibNameByteCount = Math.Min(MinimumCorLibNameByteCount, name.ByteCount);
+            MaximumCorLibNameByteCount = Math.Max(MaximumCorLibNameByteCount, name.ByteCount);
+        }
+    }
+
     /// <summary>
     /// Obtains the name and version of the .NET runtime a provided PE image likely is targeting.
     /// </summary>
@@ -92,15 +105,19 @@ public static class TargetRuntimeProber
         bool updated = false;
 
         var assemblyRefTable = streams.TablesStream!.GetTable<AssemblyReferenceRow>(TableIndex.AssemblyRef);
+        var stringStream = streams.StringsStream!;
+
         for (uint rid = 1; rid <= assemblyRefTable.Count; rid++)
         {
             var row = assemblyRefTable.GetByRid(rid);
-            var name = streams.StringsStream!.GetStringByIndex(row.Name);
 
-            if (Utf8String.IsNullOrEmpty(name))
+            // Check length first to avoid allocating the string.
+            uint byteCount = stringStream.GetStringByteCountByIndex(row.Name);
+            if (byteCount < MinimumCorLibNameByteCount || byteCount > MaximumCorLibNameByteCount)
                 continue;
 
-            if (!KnownCorLibs.KnownCorLibNames.Contains(name))
+            var name = stringStream.GetStringByIndex(row.Name, byteCount);
+            if (Utf8String.IsNullOrEmpty(name) || !KnownCorLibs.KnownCorLibUtf8Names.Contains(name))
                 continue;
 
             var newMatch = ToDotNetRuntimeInfo(
@@ -214,13 +231,18 @@ public static class TargetRuntimeProber
             }
             else
             {
-                // Check if it is a newer version (only update if runtime name is the same as previously found best match).
+                // Check if it is a newer version (only update if runtime name and major is the same as previously
+                // found best match, to avoid fake version 'upgrades' when the attribute is e.g., maliciously crafted).
+
                 // We need to explicitly check for `null`, because Version::`operator <` throws on .NET FX when one of the
                 // operands is `null`. See also https://github.com/Washi1337/AsmResolver/issues/723
                 // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
                 if (bestMatch.Version is not null)
                 {
                     if (bestMatch.Name != info.Name)
+                        continue;
+
+                    if (info.Version.Major != bestMatch.Version.Major)
                         continue;
 
                     if (info.Version <= bestMatch.Version)
@@ -251,17 +273,23 @@ public static class TargetRuntimeProber
         runtimeInfo = default;
 
         var assembly = corLibScope.GetAssembly();
-
         if (assembly is null)
             return false;
 
-        string? name = assembly.Name?.Value;
+        var name = assembly.Name;
+        if (Utf8String.IsNullOrEmpty(name))
+            return false;
 
-        if (string.IsNullOrEmpty(name))
+        // Check byte count first before computing string hash for lookup.
+        int byteCount = name.ByteCount;
+        if (byteCount < MinimumCorLibNameByteCount || byteCount > MaximumCorLibNameByteCount)
+            return false;
+
+        if (!KnownCorLibs.KnownCorLibUtf8Names.Contains(name))
             return false;
 
         var candidate = ToDotNetRuntimeInfo(
-            name!,
+            name,
             assembly.Version.Major,
             assembly.Version.Minor,
             assembly.Version.Build,

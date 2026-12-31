@@ -7,7 +7,7 @@ namespace AsmResolver.IO
     /// </summary>
     public sealed class ByteArrayDataSource : IDataSource
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP2_1_OR_GREATER
-        , ISpanDataSource
+        , ISpanDataSource, ISpanAccessibleDataSource
 #endif
     {
         private readonly byte[] _data;
@@ -65,6 +65,24 @@ namespace AsmResolver.IO
         }
 
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP2_1_OR_GREATER
+        /// <summary>
+        /// Gets the backing data as a span.
+        /// </summary>
+        public ReadOnlySpan<byte> AsSpan() => _data.AsSpan();
+
+        /// <inheritdoc />
+        public bool TryGetSpan(ulong address, int length, out ReadOnlySpan<byte> span)
+        {
+            if (length < 0 || address >= (ulong) (_data.Length - length))
+            {
+                span = ReadOnlySpan<byte>.Empty;
+                return false;
+            }
+
+            span = _data.AsSpan((int) address, length);
+            return true;
+        }
+
         /// <inheritdoc />
         public int ReadBytes(ulong address, Span<byte> buffer)
         {
