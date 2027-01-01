@@ -10,6 +10,9 @@ namespace AsmResolver.Symbols.Pdb.Msf.Builder;
 /// </summary>
 public class MsfFileBuffer : SegmentBase
 {
+    private const int Fpm1Index = 1;
+    private const int Fpm2Index = 2;
+
     private readonly Dictionary<MsfStream, int[]> _blockIndices = new();
     private readonly List<FreeBlockMap> _freeBlockMaps = new(2);
     private readonly List<ISegment?> _blocks;
@@ -131,24 +134,20 @@ public class MsfFileBuffer : SegmentBase
             return true;
 
         int remainder = blockIndex % (int) SuperBlock.BlockSize;
-        int mainFreeBlockMapIndex = (int) SuperBlock.FreeBlockMapIndex;
-        int alternateFreeBlockMapIndex = 3 - mainFreeBlockMapIndex;
-        return remainder == mainFreeBlockMapIndex || remainder == alternateFreeBlockMapIndex;
+        return remainder is Fpm1Index or Fpm2Index;
     }
 
     private void MarkReservedFreeBlockMapSlots()
     {
         int blockSize = (int) SuperBlock.BlockSize;
         int blockCount = _blocks.Count;
-        int mainFreeBlockMapIndex = (int) SuperBlock.FreeBlockMapIndex;
-        int alternateFreeBlockMapIndex = 3 - mainFreeBlockMapIndex;
 
         MarkBlockUsedIfPresent(0, blockCount);
 
         for (int intervalStart = 0; intervalStart < blockCount; intervalStart += blockSize)
         {
-            MarkBlockUsedIfPresent(intervalStart + mainFreeBlockMapIndex, blockCount);
-            MarkBlockUsedIfPresent(intervalStart + alternateFreeBlockMapIndex, blockCount);
+            MarkBlockUsedIfPresent(intervalStart + Fpm1Index, blockCount);
+            MarkBlockUsedIfPresent(intervalStart + Fpm2Index, blockCount);
         }
     }
 
